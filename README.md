@@ -2,11 +2,19 @@
 
 [![CI](https://github.com/kkindt/Branch-Performance-Explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/kkindt/Branch-Performance-Explorer/actions/workflows/ci.yml)
 
-An interactive report for a multi-branch operation, built with React 19 and TypeScript. It is a modern take on the kind of Interactive Report I built in Oracle APEX against a production Oracle database: pick a date range, slice by region and category, see the trend and the leaders, and drill into every branch in a sortable table.
+An interactive report for a multi-branch operation, built with React 19 and TypeScript. It is a modern take on the kind of Interactive Report I built in Oracle APEX against a production Oracle database: pick a date range, slice by region and category, see the trend and the leaders, and compare every branch in a sortable table.
 
 **Live demo:** [branch-performance-explorer.netlify.app](https://branch-performance-explorer.netlify.app)
 
 **All data is synthetic.** The 25 branches, regions and figures are invented and generated in the browser from a fixed seed. No company data or code is used anywhere in this project.
+
+![The report for 2025: filters, KPIs with change against the previous year, trend chart by region and top branches](docs/screenshot.png)
+
+## Try it in 30 seconds
+
+1. **Switch to Viewer** (top right). Revenue disappears from the KPIs, charts, table and CSV, not just the buttons. Then try **Regional**: every number shrinks to the South.
+2. **Save a view.** As Analyst, filter to one region, sort a column, and save it with a name. Change a filter and the view is marked "Changed"; update or revert it.
+3. **Export CSV or share the link.** The URL holds the whole report, so a reload or a pasted link opens the same view.
 
 ## What it shows
 
