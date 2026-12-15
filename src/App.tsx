@@ -16,7 +16,7 @@ import { useSavedViews } from './hooks/useSavedViews.ts'
 import { COLUMNS } from './lib/columns.ts'
 import { downloadCsv, toCsv } from './lib/csv.ts'
 import { formatCompact, formatCurrencyCompact, formatPercent, monthLabel } from './lib/format.ts'
-import { can, regionScope, type Role } from './lib/permissions.ts'
+import { ROLE_LABELS, can, regionScope, type Role } from './lib/permissions.ts'
 import {
   aggregateByBranch,
   filterRows,
@@ -88,6 +88,8 @@ function Explorer() {
   const [report, setReport] = useState<ReportState>(initial.report)
   const [activeViewId, setActiveViewId] = useState<string | null>(initial.viewId)
   const [role, setRole] = useState<Role>('analyst')
+  // For the printed summary line; read once so rendering stays pure.
+  const [openedOn] = useState(() => new Date().toLocaleDateString(undefined, { dateStyle: 'long' }))
   const { filters, sortKey, sortDir, hidden, metric, page, pageSize, groupBy, highlight } = report
 
   /** Every change goes through here, so the URL always matches the report on screen. */
@@ -298,6 +300,13 @@ function Explorer() {
           </p>
         </div>
         <RoleSwitcher role={role} onChange={setRole} />
+        {/* Only on paper: what the screen shows in the filter controls, which don't print. */}
+        <p className="print-only print-summary">
+          Regions: {activeFilters.regions.join(', ') || 'none'}. Categories:{' '}
+          {filters.categories.join(', ') || 'none'}.
+          {filters.search.trim() !== '' && ` Branch name contains "${filters.search.trim()}".`}{' '}
+          Viewing as {ROLE_LABELS[role]}. Opened {openedOn}.
+        </p>
       </header>
 
       <main className="shell-main">
@@ -408,6 +417,10 @@ function Explorer() {
                       Export CSV
                     </button>
                   )}
+                  {/* The browser's print dialog also offers Save as PDF; print styles do the layout. */}
+                  <button type="button" className="btn-quiet" onClick={() => window.print()}>
+                    Print or save PDF
+                  </button>
                 </div>
               </div>
               {(can(role, 'flag-rows') || activeRule !== null) && (
