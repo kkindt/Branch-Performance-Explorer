@@ -13,6 +13,9 @@ import { SavedViews } from './components/SavedViews.tsx'
 import { dataSource, getRows, retryRows } from './data/source.ts'
 import { LoadErrorBoundary } from './components/LoadErrorBoundary.tsx'
 import { useSavedViews } from './hooks/useSavedViews.ts'
+import { useCompanyEvents } from './hooks/useCompanyEvents.ts'
+import { EventEditor } from './components/EventEditor.tsx'
+import { chartEvents } from './lib/annotations.ts'
 import { COLUMNS } from './lib/columns.ts'
 import { downloadCsv, toCsv } from './lib/csv.ts'
 import { formatCompact, formatCurrencyCompact, formatPercent, monthLabel } from './lib/format.ts'
@@ -74,6 +77,7 @@ function Explorer() {
   const rows = use(getRows())
   const months = useMemo(() => [...new Set(rows.map((r) => r.month))].sort(), [rows])
   const { views, defaultId, add, replace, remove, setDefault } = useSavedViews()
+  const companyEvents = useCompanyEvents()
 
   // A link opens exactly what it describes. With no link state, the default saved view opens.
   const [initial] = useState(() => {
@@ -182,7 +186,7 @@ function Explorer() {
     () => monthlyByRegion(filtered, chartMonths, activeFilters.regions, activeMetric),
     [filtered, chartMonths, activeFilters.regions, activeMetric],
   )
-  const events = dataSource.events.filter(
+  const events = chartEvents(dataSource.events, companyEvents.events).filter(
     (e) =>
       (e.region === undefined || activeFilters.regions.includes(e.region)) &&
       (e.category === undefined || activeFilters.categories.includes(e.category)),
@@ -383,6 +387,15 @@ function Explorer() {
                   metric={activeMetric}
                   events={events}
                 />
+                {can(role, 'annotate-chart') && (
+                  <EventEditor
+                    events={companyEvents.events}
+                    months={months}
+                    inRange={chartMonths}
+                    onAdd={(month, label) => companyEvents.add({ id: newId(), month, label })}
+                    onRemove={(e) => companyEvents.remove(e.id)}
+                  />
+                )}
               </section>
 
               <section className="panel" aria-labelledby="top-heading">

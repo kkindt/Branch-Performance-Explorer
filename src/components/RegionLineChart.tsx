@@ -161,7 +161,8 @@ export function RegionLineChart({
           )}
 
           {markers.map((e, k) => {
-            const right = x(e.index) / W > 0.75
+            // Labels in the right part of the chart read leftwards so they stay inside it.
+            const right = x(e.index) / W > 0.6
             return (
               <g key={`${e.month}-${e.label}`} className="event-marker">
                 <line x1={x(e.index)} x2={x(e.index)} y1={M.top} y2={M.top + PLOT_H} />

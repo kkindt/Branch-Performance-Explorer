@@ -13,6 +13,7 @@
   --accent-ink: #ffffff;
   --accent-wash: #e1eef3;
   --focus: #0b5a76;
+  --danger: #b3261e;
 
   --series-1: #257de0;
   --series-2: #f47230;
@@ -35,6 +36,7 @@
     --accent-ink: #06222d;
     --accent-wash: #18262d;
     --focus: #6cc4e0;
+    --danger: #ff8a80;
 
     --series-1: #338ced;
     --series-2: #e76624;
@@ -1053,6 +1055,70 @@ tr.flagged th {
   font-weight: 600;
 }
 
+/* Admin: company events on the trend chart */
+.event-editor {
+  margin-top: 12px;
+  border-top: 1px solid var(--hair);
+  padding-top: 10px;
+  font-size: 0.9rem;
+}
+
+.event-editor summary {
+  cursor: pointer;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.event-body {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.event-list {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.event-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.event-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.event-form .field:nth-child(2) {
+  flex: 1 1 14em;
+}
+
+.event-form input {
+  width: 100%;
+}
+
+.field-hint,
+.field-error {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.field-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
 /* Print and Save as PDF: the current view on paper, light colors, no controls. */
 .print-only {
   display: none;
@@ -1108,6 +1174,7 @@ tr.flagged th {
   .segmented,
   .toolbar,
   .highlight-form,
+  .event-editor,
   .pager-buttons,
   .branch-detail .btn-quiet,
   .tooltip {
