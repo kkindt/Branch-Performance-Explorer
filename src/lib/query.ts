@@ -1,0 +1,159 @@
+import type { Category, Region, Row } from '../data/types.ts'
+
+export type Metric = 'revenue' | 'units'
+export type SortDir = 'asc' | 'desc'
+export type ColumnKey =
+  | 'branch'
+  | 'region'
+  | 'revenue'
+  | 'units'
+  | 'revenuePerUnit'
+  | 'onTimeRate'
+  | 'returnRate'
+
+export interface Filters {
+  search: string
+  regions: Region[]
+  categories: Category[]
+  /** Inclusive, YYYY-MM. */
+  from: string
+  to: string
+}
+
+/** One line of the report: a branch summed over the filtered months. */
+export interface BranchRow {
+  branchId: string
+  branch: string
+  region: Region
+  revenue: number
+  units: number
+  revenuePerUnit: number
+  onTimeRate: number
+  returnRate: number
+}
+
+export interface RegionSeries {
+  region: Region
+  values: number[]
+}
+
+export function filterRows(rows: readonly Row[], f: Filters): Row[] {
+  const needle = f.search.trim().toLowerCase()
+  return rows.filter(
+    (r) =>
+      r.month >= f.from &&
+      r.month <= f.to &&
+      f.regions.includes(r.region) &&
+      f.categories.includes(r.category) &&
+      (needle === '' || r.branch.toLowerCase().includes(needle)),
+  )
+}
+
+interface Accum {
+  branchId: string
+  branch: string
+  region: Region
+  revenue: number
+  units: number
+  onTimeWeighted: number
+  returnWeighted: number
+}
+
+function finish(a: Accum): BranchRow {
+  return {
+    branchId: a.branchId,
+    branch: a.branch,
+    region: a.region,
+    revenue: a.revenue,
+    units: a.units,
+    revenuePerUnit: a.units > 0 ? a.revenue / a.units : 0,
+    // Rates are weighted by units so a busy month counts for more than a quiet one.
+    onTimeRate: a.units > 0 ? a.onTimeWeighted / a.units : 0,
+    returnRate: a.units > 0 ? a.returnWeighted / a.units : 0,
+  }
+}
+
+export function aggregateByBranch(rows: readonly Row[]): BranchRow[] {
+  const byBranch = new Map<string, Accum>()
+  for (const r of rows) {
+    let a = byBranch.get(r.branchId)
+    if (!a) {
+      a = {
+        branchId: r.branchId,
+        branch: r.branch,
+        region: r.region,
+        revenue: 0,
+        units: 0,
+        onTimeWeighted: 0,
+        returnWeighted: 0,
+      }
+      byBranch.set(r.branchId, a)
+    }
+    a.revenue += r.revenue
+    a.units += r.units
+    a.onTimeWeighted += r.onTimeRate * r.units
+    a.returnWeighted += r.returnRate * r.units
+  }
+  return [...byBranch.values()].map(finish)
+}
+
+/** The "all branches" line: sums, with rates re-weighted by units. */
+export function totalRow(rows: readonly BranchRow[]): BranchRow {
+  const total: Accum = {
+    branchId: 'all',
+    branch: 'All branches',
+    region: 'North',
+    revenue: 0,
+    units: 0,
+    onTimeWeighted: 0,
+    returnWeighted: 0,
+  }
+  for (const r of rows) {
+    total.revenue += r.revenue
+    total.units += r.units
+    total.onTimeWeighted += r.onTimeRate * r.units
+    total.returnWeighted += r.returnRate * r.units
+  }
+  return finish(total)
+}
+
+export function sortBranchRows(
+  rows: readonly BranchRow[],
+  key: ColumnKey,
+  dir: SortDir,
+): BranchRow[] {
+  const sign = dir === 'asc' ? 1 : -1
+  return [...rows].sort((a, b) => {
+    const av = a[key]
+    const bv = b[key]
+    const primary =
+      typeof av === 'number' && typeof bv === 'number'
+        ? av - bv
+        : String(av).localeCompare(String(bv))
+    return primary !== 0 ? sign * primary : a.branch.localeCompare(b.branch)
+  })
+}
+
+export function monthsInRange(allMonths: readonly string[], from: string, to: string): string[] {
+  return allMonths.filter((m) => m >= from && m <= to)
+}
+
+export function monthlyByRegion(
+  rows: readonly Row[],
+  months: readonly string[],
+  regions: readonly Region[],
+  metric: Metric,
+): RegionSeries[] {
+  const monthIndex = new Map(months.map((m, i) => [m, i] as const))
+  const series: RegionSeries[] = regions.map((region) => ({
+    region,
+    values: months.map(() => 0),
+  }))
+  const byRegion = new Map(series.map((s) => [s.region, s] as const))
+  for (const r of rows) {
+    const s = byRegion.get(r.region)
+    const i = monthIndex.get(r.month)
+    if (s && i !== undefined) s.values[i] += r[metric]
+  }
+  return series
+}

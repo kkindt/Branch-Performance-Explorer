@@ -1,0 +1,48 @@
+# Branch Performance Explorer: notes for Claude
+
+Read this first in every session. The Project Brief (.docx in the project files) has the full background. This file is the short working version.
+
+## What this is
+Project 1 of 3 portfolio projects for Kristopher Kindt, aimed at design-engineer roles. It is an interactive report (filters, KPIs, charts, sortable table, saved views, role-based permissions) built with React 19, TypeScript and Vite. It reimagines an Oracle APEX Interactive Report in general terms only.
+
+## Ground rules
+- **Synthetic data only.** Never use or imply real data, code, schemas, customer names or screenshots from any past employer. Describe past work in general terms.
+- **No overclaiming.** README and resume text must stay accurate. Don't claim experience Kristopher doesn't have.
+- Kristopher will outline any custom synthetic data. `src/data/generate.ts` is a placeholder.
+- Keep the stack small: no chart library, no CSS framework, no state library. One hand-written stylesheet (`src/index.css`) with CSS variables, system font stack.
+
+## Commands
+```bash
+npm install
+npm run dev      # dev server
+npm run build    # tsc -b + vite build (output: dist/)
+npm run lint     # oxlint
+```
+Keep changes small. Run build and lint after each change; both must stay clean.
+
+## Architecture (where things go)
+- `src/data/` row type, seeded generator, `DataSource` seam (the only place data enters).
+- `src/lib/` pure functions: query (filter, aggregate, sort, series), columns, permissions, formats, CSV, saved views.
+- `src/hooks/`, `src/components/`, `src/App.tsx` (state and layout).
+- Permissions live in `src/lib/permissions.ts`; a role is a list of grants.
+
+## Design rules to keep
+- Permissions shape the data, not just the buttons (Viewer never sees revenue anywhere).
+- Rates are weighted by units; totals re-weight, never average percentages.
+- Derived state over synced state; no effects to derive state.
+- Charts: keep the validated palette (light `#257de0 #f47230 #00b894 #f2a600`, dark `#338ced #e76624 #00a888 #d28e05`), a region keeps its color, 2px lines, bars rounded only at the data end, and always keep the legend, tooltip and table text alternatives.
+- Accessibility target WCAG 2.2 AA: semantic table with caption, scope and aria-sort; full keyboard use; visible focus; reduced motion; no horizontal page scroll at phone width.
+- Copy: plain verbs, sentence case, empty states say what to do next.
+- Update `README.md` whenever behavior or decisions change; it doubles as the portfolio case study.
+
+## Deployment
+GitHub: `kkindt/Branch-Performance-Explorer` (app lives at the repo root). Vercel Hobby, Vite preset defaults (build `npm run build`, output `dist`).
+
+## Session log
+Write to `claude/session-logs/YYYY-MM-DD.md` in the project files (create if missing). Write after every finished piece of work, every decision, and every task switch; don't wait for the session to end. Each entry has four headings: What was done, Decisions made, Open threads, Errors.
+
+## Next steps
+1. Deploy on Vercel and add the live link to the README.
+2. Unit tests for `src/lib/query.ts` (weighted rates, empty ranges, sort fallbacks).
+3. Known gaps: bar chart text small on desktop; branch column not sticky on phones.
+4. Ideas: inline annotations for an editing role; mock REST API with loading and error states.

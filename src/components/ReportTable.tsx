@@ -1,0 +1,127 @@
+import type { Column } from '../lib/columns.ts'
+import type { BranchRow, ColumnKey, SortDir } from '../lib/query.ts'
+
+interface Props {
+  caption: string
+  columns: readonly Column[]
+  rows: readonly BranchRow[]
+  total: BranchRow
+  totalLabel: string
+  sortKey: ColumnKey
+  sortDir: SortDir
+  onSort(key: ColumnKey): void
+  page: number
+  pageCount: number
+  pageSize: number
+  rowCount: number
+  onPage(page: number): void
+}
+
+export function ReportTable({
+  caption,
+  columns,
+  rows,
+  total,
+  totalLabel,
+  sortKey,
+  sortDir,
+  onSort,
+  page,
+  pageCount,
+  pageSize,
+  rowCount,
+  onPage,
+}: Props) {
+  const first = rowCount === 0 ? 0 : page * pageSize + 1
+  const last = Math.min(rowCount, (page + 1) * pageSize)
+
+  return (
+    <>
+      <div className="table-scroll" role="region" aria-label="Branch report table" tabIndex={0}>
+        <table>
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr>
+              {columns.map((c) => {
+                const active = c.key === sortKey
+                return (
+                  <th
+                    key={c.key}
+                    scope="col"
+                    className={c.numeric ? 'num' : undefined}
+                    aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                  >
+                    <button type="button" className="sort" onClick={() => onSort(c.key)}>
+                      {c.label}
+                      <span className="sort-ind" aria-hidden="true">
+                        {active ? (sortDir === 'asc' ? '▲' : '▼') : ''}
+                      </span>
+                    </button>
+                  </th>
+                )
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.branchId}>
+                {columns.map((c) =>
+                  c.key === 'branch' ? (
+                    <th key={c.key} scope="row">
+                      {c.render(row)}
+                    </th>
+                  ) : (
+                    <td key={c.key} className={c.numeric ? 'num' : undefined}>
+                      {c.render(row)}
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              {columns.map((c) =>
+                c.key === 'branch' ? (
+                  <th key={c.key} scope="row">
+                    {totalLabel}
+                  </th>
+                ) : c.numeric ? (
+                  <td key={c.key} className="num">
+                    {c.render(total)}
+                  </td>
+                ) : (
+                  <td key={c.key} />
+                ),
+              )}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <nav className="pager" aria-label="Table pages">
+        <p role="status">
+          Showing {first}–{last} of {rowCount} branches
+        </p>
+        <div className="pager-buttons">
+          <button
+            type="button"
+            className="btn-quiet"
+            disabled={page === 0}
+            onClick={() => onPage(page - 1)}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            className="btn-quiet"
+            disabled={page >= pageCount - 1}
+            onClick={() => onPage(page + 1)}
+          >
+            Next
+          </button>
+        </div>
+      </nav>
+    </>
+  )
+}
