@@ -48,9 +48,9 @@ Write to `claude/session-logs/YYYY-MM-DD.md` in the project files (create if mis
 Summer bell curve for every product line; a new branch (Willow Creek, West) opens 2024-09 with no earlier rows; a new flavor launches in Novelty in 2025-03 with a spike then a lasting lift. Events are in `DATA_EVENTS` in `src/data/generate.ts` and drawn on the trend chart.
 
 ## Next steps
-Site review (Claude Doc https://claude.ai/artifact/6jxZYjXtZTLLcqgYkAFsqp) status after PR 4. Done: 1–11, 13, 16–18, 20–22.
+Site review (Claude Doc https://claude.ai/artifact/6jxZYjXtZTLLcqgYkAFsqp) status after PR 5. Done: 1–11, 13, 14, 16–18, 20–22.
 1. **Item 12, branch drill-down (mostly done).** Done: `branchDetail()` in `query.ts` (tested), `BranchDetail.tsx` panel with category and month tables, opened from the branch name in the table, focus moves in and back, Escape closes, hides revenue for Viewer, open branch in the URL as `branch=<id>` (`ReportState.branch`, not part of saved views). Remaining (optional): a small line chart of the branch's months above the month table, reusing the chart styles; keep the table as the text alternative.
-2. **Item 14, group by region with subtotals (started).** Done: pure `groupByRegion(rows, REGIONS)` in `query.ts` (tested; keeps sorted order, subtotals via `totalRow`, so rates re-weight). Remaining: (a) `groupBy: 'none' | 'region'` in `ViewState` + URL (`group=region`) + tests in `reportState.test.ts`; (b) "Group by region" toggle in the table toolbar via `update()`; (c) in `ReportTable`, when grouped, render one `<tbody>` per region with a heading row (`<th scope="rowgroup" colSpan>`) and a subtotal row, and turn off pagination (show all); (d) CSV and README.
+2. **Item 14, group by region: done** (PR 5). `groupBy` in `ViewState`, URL `group=region`, saved views, toolbar toggle (`aria-pressed`), one `<tbody>` per region with `scope="rowgroup"` heading and subtotal, pagination off while grouped, CSV includes subtotal lines.
 3. **Item 15, highlight rules.** Not started. Analyst-only rule like "On-time under 90%", rows marked with an icon and text, not only color.
 4. **Item 19, mock REST API** with loading and error states behind the `DataSource` seam.
 5. **Item 23, screen reader pass** (Kristopher, VoiceOver).

@@ -973,3 +973,30 @@ th.num .sort {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px;
 }
+
+/* Group by region: a heading row and a subtotal per region */
+tbody.group tr.group-head th {
+  padding-top: 16px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--ink-2);
+  text-transform: none;
+}
+
+tbody.group tr.group-head:hover,
+tbody.group tr.group-head:hover th,
+tbody.group tr.subtotal:hover,
+tbody.group tr.subtotal:hover th {
+  background: var(--surface);
+}
+
+tbody.group tr.subtotal th,
+tbody.group tr.subtotal td {
+  border-top: 1px solid var(--ink-2);
+  font-weight: 650;
+}
+
+button[aria-pressed='true'].btn-quiet {
+  background: var(--accent-wash);
+  border-color: var(--ink);
+}

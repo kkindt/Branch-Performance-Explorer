@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { Column } from '../lib/columns.ts'
-import type { BranchRow, ColumnKey, SortDir } from '../lib/query.ts'
+import type { BranchRow, ColumnKey, RegionGroup, SortDir } from '../lib/query.ts'
 import { PAGE_SIZES, type PageSize } from '../lib/reportState.ts'
 
 interface Props {
@@ -20,6 +20,8 @@ interface Props {
   onPageSize(size: PageSize): void
   /** Opens the drill-down for a branch. */
   onOpenBranch?(branchId: string): void
+  /** When set, rows render as one body per region with a subtotal, and pagination is off. */
+  groups?: readonly RegionGroup[] | null
 }
 
 export function ReportTable({
@@ -38,7 +40,53 @@ export function ReportTable({
   onPage,
   onPageSize,
   onOpenBranch,
+  groups = null,
 }: Props) {
+  const branchRowEl = (row: BranchRow) => (
+    <tr key={row.branchId}>
+      {columns.map((c) =>
+        c.key === 'branch' ? (
+          <th key={c.key} scope="row">
+            {onOpenBranch ? (
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => onOpenBranch(row.branchId)}
+                aria-label={`${row.branch}: show detail`}
+              >
+                {c.render(row)}
+              </button>
+            ) : (
+              c.render(row)
+            )}
+          </th>
+        ) : (
+          <td key={c.key} className={c.numeric ? 'num' : undefined}>
+            {c.render(row)}
+          </td>
+        ),
+      )}
+    </tr>
+  )
+  // Subtotal and total lines: a row header plus numbers only.
+  const summaryRowEl = (row: BranchRow, label: string, className?: string) => (
+    <tr className={className}>
+      {columns.map((c) =>
+        c.key === 'branch' ? (
+          <th key={c.key} scope="row">
+            {label}
+          </th>
+        ) : c.numeric ? (
+          <td key={c.key} className="num">
+            {c.render(row)}
+          </td>
+        ) : (
+          <td key={c.key} />
+        ),
+      )}
+    </tr>
+  )
+
   const sizeId = useId()
   const perPage = pageSize === 'all' ? Math.max(1, rowCount) : pageSize
   const first = rowCount === 0 ? 0 : page * perPage + 1
@@ -71,75 +119,50 @@ export function ReportTable({
               })}
             </tr>
           </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.branchId}>
-                {columns.map((c) =>
-                  c.key === 'branch' ? (
-                    <th key={c.key} scope="row">
-                      {onOpenBranch ? (
-                        <button
-                          type="button"
-                          className="link-button"
-                          onClick={() => onOpenBranch(row.branchId)}
-                          aria-label={`${row.branch}: show detail`}
-                        >
-                          {c.render(row)}
-                        </button>
-                      ) : (
-                        c.render(row)
-                      )}
-                    </th>
-                  ) : (
-                    <td key={c.key} className={c.numeric ? 'num' : undefined}>
-                      {c.render(row)}
-                    </td>
-                  ),
-                )}
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              {columns.map((c) =>
-                c.key === 'branch' ? (
-                  <th key={c.key} scope="row">
-                    {totalLabel}
+          {groups === null ? (
+            <tbody>{rows.map(branchRowEl)}</tbody>
+          ) : (
+            groups.map((g) => (
+              <tbody key={g.region} className="group">
+                <tr className="group-head">
+                  <th scope="rowgroup" colSpan={columns.length}>
+                    {g.region} ({g.rows.length} {g.rows.length === 1 ? 'branch' : 'branches'})
                   </th>
-                ) : c.numeric ? (
-                  <td key={c.key} className="num">
-                    {c.render(total)}
-                  </td>
-                ) : (
-                  <td key={c.key} />
-                ),
-              )}
-            </tr>
-          </tfoot>
+                </tr>
+                {g.rows.map(branchRowEl)}
+                {summaryRowEl(g.subtotal, `${g.region} subtotal`, 'subtotal')}
+              </tbody>
+            ))
+          )}
+          <tfoot>{summaryRowEl(total, totalLabel)}</tfoot>
         </table>
       </div>
 
       <nav className="pager" aria-label="Table pages">
         <p role="status">
-          Showing {first}–{last} of {rowCount} branches
+          {groups === null
+            ? `Showing ${first}–${last} of ${rowCount} branches`
+            : `Showing all ${rowCount} branches, grouped by region`}
         </p>
         <div className="pager-buttons">
-          <label htmlFor={sizeId}>Rows per page</label>
-          <select
-            id={sizeId}
-            value={String(pageSize)}
-            onChange={(e) => {
-              const next = PAGE_SIZES.find((s) => String(s) === e.target.value)
-              if (next !== undefined) onPageSize(next)
-            }}
-          >
-            {PAGE_SIZES.map((s) => (
-              <option key={s} value={String(s)}>
-                {s === 'all' ? 'All' : s}
-              </option>
-            ))}
-          </select>
-          {pageCount > 1 && (
+          {groups === null && <label htmlFor={sizeId}>Rows per page</label>}
+          {groups === null && (
+            <select
+              id={sizeId}
+              value={String(pageSize)}
+              onChange={(e) => {
+                const next = PAGE_SIZES.find((s) => String(s) === e.target.value)
+                if (next !== undefined) onPageSize(next)
+              }}
+            >
+              {PAGE_SIZES.map((s) => (
+                <option key={s} value={String(s)}>
+                  {s === 'all' ? 'All' : s}
+                </option>
+              ))}
+            </select>
+          )}
+          {groups === null && pageCount > 1 && (
             <>
               <button
                 type="button"

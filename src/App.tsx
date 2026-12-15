@@ -12,12 +12,7 @@ import { dataSource, getRows } from './data/source.ts'
 import { useSavedViews } from './hooks/useSavedViews.ts'
 import { COLUMNS } from './lib/columns.ts'
 import { downloadCsv, toCsv } from './lib/csv.ts'
-import {
-  formatCompact,
-  formatCurrencyCompact,
-  formatPercent,
-  monthLabel,
-} from './lib/format.ts'
+import { formatCompact, formatCurrencyCompact, formatPercent, monthLabel } from './lib/format.ts'
 import { can, regionScope, type Role } from './lib/permissions.ts'
 import {
   aggregateByBranch,
@@ -27,9 +22,11 @@ import {
   previousPeriod,
   describeChange,
   branchDetail,
+  groupByRegion,
   resolveSort,
   sortBranchRows,
   totalRow,
+  type BranchRow,
   type ColumnKey,
   type Filters,
   type Metric,
@@ -48,12 +45,21 @@ import { toSavedView, viewStateOfSaved, type SavedView } from './lib/views.ts'
 const TOP_BRANCHES = 8
 
 function newId(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  )
 }
 
 export default function App() {
   return (
-    <Suspense fallback={<p className="loading" role="status">Loading report data…</p>}>
+    <Suspense
+      fallback={
+        <p className="loading" role="status">
+          Loading report data…
+        </p>
+      }
+    >
       <Explorer />
     </Suspense>
   )
@@ -77,7 +83,7 @@ function Explorer() {
   const [report, setReport] = useState<ReportState>(initial.report)
   const [activeViewId, setActiveViewId] = useState<string | null>(initial.viewId)
   const [role, setRole] = useState<Role>('analyst')
-  const { filters, sortKey, sortDir, hidden, metric, page, pageSize } = report
+  const { filters, sortKey, sortDir, hidden, metric, page, pageSize, groupBy } = report
 
   /** Every change goes through here, so the URL always matches the report on screen. */
   function update(patch: Partial<ReportState>) {
@@ -111,17 +117,30 @@ function Explorer() {
   const total = useMemo(() => totalRow(branchRows), [branchRows])
 
   // KPI comparison: same filters over the same number of months just before the range.
-  const prev = useMemo(() => previousPeriod(months, filters.from, filters.to), [months, filters.from, filters.to])
+  const prev = useMemo(
+    () => previousPeriod(months, filters.from, filters.to),
+    [months, filters.from, filters.to],
+  )
   const prevTotal = useMemo(
     () =>
       prev === null
         ? null
-        : totalRow(aggregateByBranch(filterRows(scopedRows, { ...activeFilters, from: prev.from, to: prev.to }))),
+        : totalRow(
+            aggregateByBranch(
+              filterRows(scopedRows, { ...activeFilters, from: prev.from, to: prev.to }),
+            ),
+          ),
     [scopedRows, activeFilters, prev],
   )
-  const prevLabel = prev === null ? '' : prev.length === 1 ? 'previous month' : `previous ${prev.length} months`
-  const change = (key: 'revenue' | 'units' | 'onTimeRate' | 'returnRate', kind: 'amount' | 'rate') =>
-    prevTotal === null || prevTotal.units === 0 ? undefined : (describeChange(total[key], prevTotal[key], kind, prevLabel) ?? undefined)
+  const prevLabel =
+    prev === null ? '' : prev.length === 1 ? 'previous month' : `previous ${prev.length} months`
+  const change = (
+    key: 'revenue' | 'units' | 'onTimeRate' | 'returnRate',
+    kind: 'amount' | 'rate',
+  ) =>
+    prevTotal === null || prevTotal.units === 0
+      ? undefined
+      : (describeChange(total[key], prevTotal[key], kind, prevLabel) ?? undefined)
 
   const allowedColumns = COLUMNS.filter((c) => c.requires === undefined || can(role, c.requires))
   const columns = allowedColumns.filter((c) => !hidden.includes(c.key))
@@ -138,7 +157,12 @@ function Explorer() {
     [branchRows, activeSortKey, activeSortDir],
   )
 
-  const perPage = pageSize === 'all' ? Math.max(1, sorted.length) : pageSize
+  // Grouped tables show every row: a control break split across pages is hard to follow.
+  const groups = useMemo(
+    () => (groupBy === 'region' ? groupByRegion(sorted, scope) : null),
+    [groupBy, sorted, scope],
+  )
+  const perPage = pageSize === 'all' || groups !== null ? Math.max(1, sorted.length) : pageSize
   const pageCount = Math.max(1, Math.ceil(sorted.length / perPage))
   const safePage = Math.min(page, pageCount - 1)
   const pageRows = sorted.slice(safePage * perPage, (safePage + 1) * perPage)
@@ -174,10 +198,26 @@ function Explorer() {
   )
 
   const kpis: Kpi[] = [
-    ...(canSeeRevenue ? [{ label: 'Revenue', value: formatCurrencyCompact(total.revenue), change: change('revenue', 'amount') }] : []),
+    ...(canSeeRevenue
+      ? [
+          {
+            label: 'Revenue',
+            value: formatCurrencyCompact(total.revenue),
+            change: change('revenue', 'amount'),
+          },
+        ]
+      : []),
     { label: 'Units', value: formatCompact(total.units), change: change('units', 'amount') },
-    { label: 'On-time delivery', value: formatPercent(total.onTimeRate), change: change('onTimeRate', 'rate') },
-    { label: 'Return rate', value: formatPercent(total.returnRate), change: change('returnRate', 'rate') },
+    {
+      label: 'On-time delivery',
+      value: formatPercent(total.onTimeRate),
+      change: change('onTimeRate', 'rate'),
+    },
+    {
+      label: 'Return rate',
+      value: formatPercent(total.returnRate),
+      change: change('returnRate', 'rate'),
+    },
     { label: 'Branches in view', value: String(branchRows.length) },
   ]
 
@@ -193,7 +233,11 @@ function Explorer() {
     if (key === activeSortKey) {
       update({ sortKey: key, sortDir: activeSortDir === 'asc' ? 'desc' : 'asc', page: 0 })
     } else {
-      update({ sortKey: key, sortDir: key === 'branch' || key === 'region' ? 'asc' : 'desc', page: 0 })
+      update({
+        sortKey: key,
+        sortDir: key === 'branch' || key === 'region' ? 'asc' : 'desc',
+        page: 0,
+      })
     }
   }
 
@@ -214,7 +258,15 @@ function Explorer() {
 
   function exportCsv() {
     const header = columns.map((c) => c.label)
-    const body = sorted.map((r) => columns.map((c) => c.csv(r)))
+    const line = (r: BranchRow, label?: string) =>
+      columns.map((c) => (c.key === 'branch' && label !== undefined ? label : c.csv(r)))
+    const body =
+      groups === null
+        ? sorted.map((r) => line(r))
+        : groups.flatMap((g) => [
+            ...g.rows.map((r) => line(r)),
+            line(g.subtotal, `${g.region} subtotal`),
+          ])
     downloadCsv('branch-report.csv', toCsv(header, body))
   }
 
@@ -240,8 +292,8 @@ function Explorer() {
       <main className="shell-main">
         {dataSource.isSynthetic && (
           <p className="data-note">
-            Placeholder data: invented branches and figures, generated in your browser. None of it is
-            real.
+            Placeholder data: invented branches and figures, generated in your browser. None of it
+            is real.
           </p>
         )}
 
@@ -274,7 +326,9 @@ function Explorer() {
         {isEmpty ? (
           <section className="panel empty" aria-live="polite">
             <h2>No branches match these filters</h2>
-            <p>Widen the date range, turn a region or category back on, or clear the branch search.</p>
+            <p>
+              Widen the date range, turn a region or category back on, or clear the branch search.
+            </p>
             <button type="button" className="btn" onClick={resetFilters}>
               Reset filters
             </button>
@@ -323,8 +377,20 @@ function Explorer() {
 
             <section className="panel table-panel" aria-labelledby="table-heading">
               <div className="panel-head">
-                <h2 id="table-heading" tabIndex={-1}>All branches</h2>
+                <h2 id="table-heading" tabIndex={-1}>
+                  All branches
+                </h2>
                 <div className="toolbar">
+                  <button
+                    type="button"
+                    className="btn-quiet"
+                    aria-pressed={groupBy === 'region'}
+                    onClick={() =>
+                      update({ groupBy: groupBy === 'region' ? 'none' : 'region', page: 0 })
+                    }
+                  >
+                    Group by region
+                  </button>
                   <ColumnPicker columns={allowedColumns} hidden={hidden} onToggle={toggleColumn} />
                   {can(role, 'export-csv') && (
                     <button type="button" className="btn-quiet" onClick={exportCsv}>
@@ -349,6 +415,7 @@ function Explorer() {
                 onPage={(p) => update({ page: p })}
                 onPageSize={(size: PageSize) => update({ pageSize: size, page: 0 })}
                 onOpenBranch={(id) => update({ branch: id })}
+                groups={groups}
               />
             </section>
 
