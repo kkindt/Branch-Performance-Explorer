@@ -13,6 +13,7 @@
   --accent-ink: #ffffff;
   --accent-wash: #e1eef3;
   --focus: #0b5a76;
+  --danger: #b3261e;
 
   --series-1: #257de0;
   --series-2: #f47230;
@@ -35,6 +36,7 @@
     --accent-ink: #06222d;
     --accent-wash: #18262d;
     --focus: #6cc4e0;
+    --danger: #ff8a80;
 
     --series-1: #338ced;
     --series-2: #e76624;
@@ -193,6 +195,21 @@ h2[tabindex='-1']:focus {
   gap: 16px;
 }
 
+.controls-toggle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .controls-toggle {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+  .controls:not(.open) {
+    display: none;
+  }
+}
+
 .charts {
   display: grid;
   gap: 16px;
@@ -348,6 +365,8 @@ h2[tabindex='-1']:focus {
   }
   .date-range select {
     width: 100%;
+    /* Room for "December 2025" next to the arrow at 375px. */
+    padding-inline: 8px 2px;
   }
 }
 
@@ -616,6 +635,10 @@ fieldset.chips {
 @media (max-width: 640px) {
   .chart-frame .chart-svg text {
     font-size: 24px;
+  }
+  /* The line chart switches to a narrower viewBox on phones, so it needs less scaling up. */
+  .chart-frame .chart-svg.compact text {
+    font-size: 15px;
   }
   .bar-chart text {
     font-size: 21px;
@@ -1051,4 +1074,180 @@ tr.flagged th {
   border-radius: 4px;
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+/* Admin: company events on the trend chart */
+.event-editor {
+  margin-top: 12px;
+  border-top: 1px solid var(--hair);
+  padding-top: 10px;
+  font-size: 0.9rem;
+}
+
+.event-editor summary {
+  cursor: pointer;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.event-body {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.event-list {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.event-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.event-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.event-form .field:nth-child(2) {
+  flex: 1 1 14em;
+}
+
+.event-form input {
+  width: 100%;
+}
+
+.field-hint,
+.field-error {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.field-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+/* Print and Save as PDF: the current view on paper, light colors, no controls. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --plane: #ffffff;
+    --surface: #ffffff;
+    --ink: #14212b;
+    --ink-2: #566772;
+    --hair: #d3dce1;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --accent: #0b5a76;
+    --accent-wash: #e1eef3;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    font-size: 11pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .shell {
+    max-width: none;
+    padding: 0;
+    gap: 10px;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .print-summary {
+    flex-basis: 100%;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+  }
+
+  .skip-link,
+  .role-switch,
+  .controls,
+  .controls-toggle,
+  .segmented,
+  .toolbar,
+  .highlight-form,
+  .event-editor,
+  .pager-buttons,
+  .branch-detail .btn-quiet,
+  .tooltip {
+    display: none !important;
+  }
+
+  .panel {
+    border-color: var(--hair);
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .table-panel {
+    break-inside: auto;
+  }
+
+  /* Block flow paginates more reliably than grid. Charts stack: side by side is cramped on paper. */
+  .shell,
+  .shell-main,
+  .charts {
+    display: block;
+  }
+
+  .shell-main > *,
+  .charts > * {
+    margin-top: 10px;
+  }
+
+  .bar-chart {
+    max-width: 75%;
+  }
+
+  .chart-frame {
+    outline: none !important;
+    border-color: transparent !important;
+  }
+
+  .table-scroll {
+    overflow: visible !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  .link-button {
+    text-decoration: none;
+    color: inherit;
+  }
 }

@@ -8,6 +8,7 @@ import {
   monthLabel,
 } from '../lib/format.ts'
 import type { Metric, RegionSeries } from '../lib/query.ts'
+import { useMediaQuery } from '../hooks/useMediaQuery.ts'
 
 interface Props {
   months: readonly string[]
@@ -21,11 +22,11 @@ interface Props {
   tableNote?: string
 }
 
-const W = 720
-const H = 300
-const M = { top: 12, right: 56, bottom: 36, left: 52 }
-const PLOT_W = W - M.left - M.right
-const PLOT_H = H - M.top - M.bottom
+/** Wide layout, and a narrower, taller one for phones so text and lines aren't shrunk to a sliver. */
+const LAYOUTS = {
+  wide: { W: 720, H: 300, M: { top: 12, right: 56, bottom: 36, left: 52 }, xLabels: 6 },
+  compact: { W: 400, H: 300, M: { top: 12, right: 50, bottom: 34, left: 50 }, xLabels: 4 },
+} as const
 
 const nameOf = (s: RegionSeries) => s.name ?? s.region
 
@@ -53,6 +54,10 @@ export function RegionLineChart({
   const descriptionId = useId()
   const [active, setActive] = useState<number | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  const compact = useMediaQuery('(max-width: 640px)')
+  const { W, H, M, xLabels } = LAYOUTS[compact ? 'compact' : 'wide']
+  const PLOT_W = W - M.left - M.right
+  const PLOT_H = H - M.top - M.bottom
 
   const n = months.length
   const max = Math.max(0, ...series.flatMap((s) => s.values))
@@ -61,7 +66,7 @@ export function RegionLineChart({
   const y = (v: number) => M.top + PLOT_H - (v / top) * PLOT_H
   const formatTick = metric === 'revenue' ? formatCurrencyCompact : formatCompact
   const formatValue = metric === 'revenue' ? formatCurrency : formatInt
-  const labelEvery = Math.max(1, Math.ceil(n / 6))
+  const labelEvery = Math.max(1, Math.ceil(n / xLabels))
   const ticks = [0, 1, 2, 3, 4].map((k) => k * step)
 
   // Direct labels at the end of each line, nudged apart so they never overlap.
@@ -135,7 +140,11 @@ export function RegionLineChart({
           setAnnouncement('')
         }}
       >
-        <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" aria-hidden="true">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className={`chart-svg${compact ? ' compact' : ''}`}
+          aria-hidden="true"
+        >
           {ticks.map((t) => (
             <g key={t}>
               <line
@@ -161,7 +170,8 @@ export function RegionLineChart({
           )}
 
           {markers.map((e, k) => {
-            const right = x(e.index) / W > 0.75
+            // Labels in the right part of the chart read leftwards so they stay inside it.
+            const right = x(e.index) / W > 0.6
             return (
               <g key={`${e.month}-${e.label}`} className="event-marker">
                 <line x1={x(e.index)} x2={x(e.index)} y1={M.top} y2={M.top + PLOT_H} />

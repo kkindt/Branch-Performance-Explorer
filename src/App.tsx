@@ -13,10 +13,13 @@ import { SavedViews } from './components/SavedViews.tsx'
 import { dataSource, getRows, retryRows } from './data/source.ts'
 import { LoadErrorBoundary } from './components/LoadErrorBoundary.tsx'
 import { useSavedViews } from './hooks/useSavedViews.ts'
+import { useCompanyEvents } from './hooks/useCompanyEvents.ts'
+import { EventEditor } from './components/EventEditor.tsx'
+import { chartEvents } from './lib/annotations.ts'
 import { COLUMNS } from './lib/columns.ts'
 import { downloadCsv, toCsv } from './lib/csv.ts'
 import { formatCompact, formatCurrencyCompact, formatPercent, monthLabel } from './lib/format.ts'
-import { can, regionScope, type Role } from './lib/permissions.ts'
+import { ROLE_LABELS, can, regionScope, type Role } from './lib/permissions.ts'
 import {
   aggregateByBranch,
   filterRows,
@@ -74,6 +77,7 @@ function Explorer() {
   const rows = use(getRows())
   const months = useMemo(() => [...new Set(rows.map((r) => r.month))].sort(), [rows])
   const { views, defaultId, add, replace, remove, setDefault } = useSavedViews()
+  const companyEvents = useCompanyEvents()
 
   // A link opens exactly what it describes. With no link state, the default saved view opens.
   const [initial] = useState(() => {
@@ -88,6 +92,9 @@ function Explorer() {
   const [report, setReport] = useState<ReportState>(initial.report)
   const [activeViewId, setActiveViewId] = useState<string | null>(initial.viewId)
   const [role, setRole] = useState<Role>('analyst')
+  const [controlsOpen, setControlsOpen] = useState(false)
+  // For the printed summary line; read once so rendering stays pure.
+  const [openedOn] = useState(() => new Date().toLocaleDateString(undefined, { dateStyle: 'long' }))
   const { filters, sortKey, sortDir, hidden, metric, page, pageSize, groupBy, highlight } = report
 
   /** Every change goes through here, so the URL always matches the report on screen. */
@@ -180,7 +187,7 @@ function Explorer() {
     () => monthlyByRegion(filtered, chartMonths, activeFilters.regions, activeMetric),
     [filtered, chartMonths, activeFilters.regions, activeMetric],
   )
-  const events = dataSource.events.filter(
+  const events = chartEvents(dataSource.events, companyEvents.events).filter(
     (e) =>
       (e.region === undefined || activeFilters.regions.includes(e.region)) &&
       (e.category === undefined || activeFilters.categories.includes(e.category)),
@@ -282,6 +289,13 @@ function Explorer() {
   }
 
   const isEmpty = branchRows.length === 0
+  const defaults = defaultReportState(months).filters
+  const changedFilters = [
+    filters.search.trim() !== '',
+    filters.from !== defaults.from || filters.to !== defaults.to,
+    activeFilters.regions.length < scope.length,
+    filters.categories.length < defaults.categories.length,
+  ].filter(Boolean).length
   const measureLabel = activeMetric === 'revenue' ? 'revenue' : 'units'
 
   return (
@@ -298,6 +312,13 @@ function Explorer() {
           </p>
         </div>
         <RoleSwitcher role={role} onChange={setRole} />
+        {/* Only on paper: what the screen shows in the filter controls, which don't print. */}
+        <p className="print-only print-summary">
+          Regions: {activeFilters.regions.join(', ') || 'none'}. Categories:{' '}
+          {filters.categories.join(', ') || 'none'}.
+          {filters.search.trim() !== '' && ` Branch name contains "${filters.search.trim()}".`}{' '}
+          Viewing as {ROLE_LABELS[role]}. Opened {openedOn}.
+        </p>
       </header>
 
       <main className="shell-main">
@@ -308,7 +329,24 @@ function Explorer() {
           </p>
         )}
 
-        <div className="controls">
+        {/* On a phone the filters fold away so the numbers come first; on wider screens this button is hidden. */}
+        <button
+          type="button"
+          className="btn-quiet controls-toggle"
+          aria-expanded={controlsOpen}
+          aria-controls="report-controls"
+          onClick={() => setControlsOpen((o) => !o)}
+        >
+          {controlsOpen ? 'Hide filters and saved views' : 'Show filters and saved views'}
+          {changedFilters > 0 && (
+            <span className="muted">
+              {' '}
+              ({changedFilters} {changedFilters === 1 ? 'filter' : 'filters'} on)
+            </span>
+          )}
+        </button>
+
+        <div id="report-controls" className={`controls${controlsOpen ? ' open' : ''}`}>
           <FilterBar
             filters={filters}
             months={months}
@@ -374,6 +412,15 @@ function Explorer() {
                   metric={activeMetric}
                   events={events}
                 />
+                {can(role, 'annotate-chart') && (
+                  <EventEditor
+                    events={companyEvents.events}
+                    months={months}
+                    inRange={chartMonths}
+                    onAdd={(month, label) => companyEvents.add({ id: newId(), month, label })}
+                    onRemove={(e) => companyEvents.remove(e.id)}
+                  />
+                )}
               </section>
 
               <section className="panel" aria-labelledby="top-heading">
@@ -408,6 +455,10 @@ function Explorer() {
                       Export CSV
                     </button>
                   )}
+                  {/* The browser's print dialog also offers Save as PDF; print styles do the layout. */}
+                  <button type="button" className="btn-quiet" onClick={() => window.print()}>
+                    Print or save PDF
+                  </button>
                 </div>
               </div>
               {(can(role, 'flag-rows') || activeRule !== null) && (
