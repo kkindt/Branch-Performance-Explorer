@@ -35,6 +35,8 @@ export interface BranchRow {
 export interface RegionSeries {
   region: Region
   values: number[]
+  /** Shown instead of the region name (a single branch keeps its region's color). */
+  name?: string
 }
 
 export function filterRows(rows: readonly Row[], f: Filters): Row[] {
