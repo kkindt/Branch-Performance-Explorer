@@ -1,11 +1,13 @@
 import { useId } from 'react'
-import { CATEGORIES, REGIONS } from '../data/types.ts'
+import { CATEGORIES, type Region } from '../data/types.ts'
 import { monthLabel } from '../lib/format.ts'
 import type { Filters } from '../lib/query.ts'
 
 interface Props {
   filters: Filters
   months: readonly string[]
+  /** Regions the current role may see. */
+  regionOptions: readonly Region[]
   onChange(next: Filters): void
   onReset(): void
 }
@@ -14,7 +16,7 @@ function toggle<T extends string>(list: readonly T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
 }
 
-export function FilterBar({ filters, months, onChange, onReset }: Props) {
+export function FilterBar({ filters, months, regionOptions, onChange, onReset }: Props) {
   const searchId = useId()
   const fromId = useId()
   const toId = useId()
@@ -78,7 +80,7 @@ export function FilterBar({ filters, months, onChange, onReset }: Props) {
 
       <fieldset className="chips">
         <legend>Region</legend>
-        {REGIONS.map((region) => (
+        {regionOptions.map((region) => (
           <label key={region} className="chip">
             <input
               type="checkbox"

@@ -1,5 +1,5 @@
-import { generateRows } from './generate.ts'
-import type { Row } from './types.ts'
+import { DATA_EVENTS, generateRows } from './generate.ts'
+import type { DataEvent, Row } from './types.ts'
 
 /**
  * The only seam between the UI and where data comes from.
@@ -9,12 +9,15 @@ import type { Row } from './types.ts'
 export interface DataSource {
   name: string
   isSynthetic: boolean
+  /** Notable moments to mark on the trend chart. */
+  events: readonly DataEvent[]
   loadRows(): Promise<Row[]>
 }
 
 export const dataSource: DataSource = {
   name: 'Placeholder branch data',
   isSynthetic: true,
+  events: DATA_EVENTS,
   loadRows: async () => generateRows(),
 }
 

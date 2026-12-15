@@ -8,7 +8,6 @@ import { ReportTable } from './components/ReportTable.tsx'
 import { RoleSwitcher } from './components/RoleSwitcher.tsx'
 import { SavedViews } from './components/SavedViews.tsx'
 import { dataSource, getRows } from './data/source.ts'
-import { CATEGORIES, REGIONS } from './data/types.ts'
 import { useSavedViews } from './hooks/useSavedViews.ts'
 import { COLUMNS } from './lib/columns.ts'
 import { downloadCsv, toCsv } from './lib/csv.ts'
@@ -18,7 +17,7 @@ import {
   formatPercent,
   monthLabel,
 } from './lib/format.ts'
-import { can, type Role } from './lib/permissions.ts'
+import { can, regionScope, type Role } from './lib/permissions.ts'
 import {
   aggregateByBranch,
   filterRows,
@@ -30,22 +29,19 @@ import {
   type ColumnKey,
   type Filters,
   type Metric,
-  type SortDir,
 } from './lib/query.ts'
-import type { SavedView } from './lib/views.ts'
+import {
+  defaultReportState,
+  parseReportState,
+  sameView,
+  serializeReportState,
+  viewStateOf,
+  type PageSize,
+  type ReportState,
+} from './lib/reportState.ts'
+import { toSavedView, viewStateOfSaved, type SavedView } from './lib/views.ts'
 
-const PAGE_SIZE = 8
 const TOP_BRANCHES = 8
-
-function defaultFilters(months: readonly string[]): Filters {
-  return {
-    search: '',
-    regions: [...REGIONS],
-    categories: [...CATEGORIES],
-    from: months[0],
-    to: months[months.length - 1],
-  }
-}
 
 function newId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
@@ -62,25 +58,51 @@ export default function App() {
 function Explorer() {
   const rows = use(getRows())
   const months = useMemo(() => [...new Set(rows.map((r) => r.month))].sort(), [rows])
-  const branchTotal = useMemo(() => new Set(rows.map((r) => r.branchId)).size, [rows])
+  const { views, defaultId, add, replace, remove, setDefault } = useSavedViews()
 
+  // A link opens exactly what it describes. With no link state, the default saved view opens.
+  const [initial] = useState(() => {
+    const fromUrl = window.location.search !== ''
+    const preferred = views.find((v) => v.id === defaultId)
+    if (fromUrl || !preferred) {
+      return { report: parseReportState(window.location.search, months), viewId: null }
+    }
+    const report: ReportState = { ...defaultReportState(months), ...viewStateOfSaved(preferred) }
+    return { report, viewId: preferred.id }
+  })
+  const [report, setReport] = useState<ReportState>(initial.report)
+  const [activeViewId, setActiveViewId] = useState<string | null>(initial.viewId)
   const [role, setRole] = useState<Role>('analyst')
-  const [filters, setFilters] = useState<Filters>(() => defaultFilters(months))
-  const [sortKey, setSortKey] = useState<ColumnKey>('revenue')
-  const [sortDir, setSortDir] = useState<SortDir>('desc')
-  const [hidden, setHidden] = useState<ColumnKey[]>([])
-  const [metric, setMetric] = useState<Metric>('revenue')
-  const [page, setPage] = useState(0)
-  const { views, add, remove } = useSavedViews()
+  const { filters, sortKey, sortDir, hidden, metric, page, pageSize } = report
+
+  /** Every change goes through here, so the URL always matches the report on screen. */
+  function update(patch: Partial<ReportState>) {
+    const next = { ...report, ...patch }
+    setReport(next)
+    const { pathname, hash } = window.location
+    window.history.replaceState(null, '', `${pathname}${serializeReportState(next, months)}${hash}`)
+  }
+
+  // Row-level permissions: rows outside the role's regions never reach the rest of the page.
+  const scope = regionScope(role)
+  const scopedRows = useMemo(() => rows.filter((r) => scope.includes(r.region)), [rows, scope])
+  const branchTotal = useMemo(() => new Set(scopedRows.map((r) => r.branchId)).size, [scopedRows])
 
   const canSeeRevenue = can(role, 'view-revenue')
   const activeMetric: Metric = canSeeRevenue ? metric : 'units'
 
   // Typing in the search box stays responsive while the heavier recompute catches up.
   const deferredSearch = useDeferredValue(filters.search)
-  const activeFilters = useMemo(() => ({ ...filters, search: deferredSearch }), [filters, deferredSearch])
+  const activeFilters = useMemo<Filters>(
+    () => ({
+      ...filters,
+      search: deferredSearch,
+      regions: scope.filter((r) => filters.regions.includes(r)),
+    }),
+    [filters, deferredSearch, scope],
+  )
 
-  const filtered = useMemo(() => filterRows(rows, activeFilters), [rows, activeFilters])
+  const filtered = useMemo(() => filterRows(scopedRows, activeFilters), [scopedRows, activeFilters])
   const branchRows = useMemo(() => aggregateByBranch(filtered), [filtered])
   const total = useMemo(() => totalRow(branchRows), [branchRows])
 
@@ -99,26 +121,32 @@ function Explorer() {
     [branchRows, activeSortKey, activeSortDir],
   )
 
-  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
+  const perPage = pageSize === 'all' ? Math.max(1, sorted.length) : pageSize
+  const pageCount = Math.max(1, Math.ceil(sorted.length / perPage))
   const safePage = Math.min(page, pageCount - 1)
-  const pageRows = sorted.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE)
+  const pageRows = sorted.slice(safePage * perPage, (safePage + 1) * perPage)
 
   const chartMonths = useMemo(
     () => monthsInRange(months, filters.from, filters.to),
     [months, filters.from, filters.to],
   )
-  const selectedRegions = useMemo(
-    () => REGIONS.filter((r) => filters.regions.includes(r)),
-    [filters.regions],
-  )
   const series = useMemo(
-    () => monthlyByRegion(filtered, chartMonths, selectedRegions, activeMetric),
-    [filtered, chartMonths, selectedRegions, activeMetric],
+    () => monthlyByRegion(filtered, chartMonths, activeFilters.regions, activeMetric),
+    [filtered, chartMonths, activeFilters.regions, activeMetric],
+  )
+  const events = dataSource.events.filter(
+    (e) =>
+      (e.region === undefined || activeFilters.regions.includes(e.region)) &&
+      (e.category === undefined || activeFilters.categories.includes(e.category)),
   )
   const topBranches = useMemo(
     () => [...branchRows].sort((a, b) => b[activeMetric] - a[activeMetric]).slice(0, TOP_BRANCHES),
     [branchRows, activeMetric],
   )
+
+  const activeView = views.find((v) => v.id === activeViewId) ?? null
+  const viewChanged =
+    activeView !== null && !sameView(viewStateOfSaved(activeView), viewStateOf(report))
 
   const kpis: Kpi[] = [
     ...(canSeeRevenue ? [{ label: 'Revenue', value: formatCurrencyCompact(total.revenue) }] : []),
@@ -129,42 +157,34 @@ function Explorer() {
   ]
 
   function updateFilters(next: Filters) {
-    setFilters(next)
-    setPage(0)
+    update({ filters: next, page: 0 })
+  }
+
+  function resetFilters() {
+    updateFilters(defaultReportState(months).filters)
   }
 
   function handleSort(key: ColumnKey) {
     if (key === activeSortKey) {
-      setSortKey(key)
-      setSortDir(activeSortDir === 'asc' ? 'desc' : 'asc')
+      update({ sortKey: key, sortDir: activeSortDir === 'asc' ? 'desc' : 'asc', page: 0 })
     } else {
-      setSortKey(key)
-      setSortDir(key === 'branch' || key === 'region' ? 'asc' : 'desc')
+      update({ sortKey: key, sortDir: key === 'branch' || key === 'region' ? 'asc' : 'desc', page: 0 })
     }
-    setPage(0)
   }
 
   function toggleColumn(key: ColumnKey) {
-    setHidden((h) => (h.includes(key) ? h.filter((k) => k !== key) : [...h, key]))
+    update({ hidden: hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key] })
   }
 
   function applyView(view: SavedView) {
-    setFilters(view.filters)
-    setSortKey(view.sortKey)
-    setSortDir(view.sortDir)
-    setHidden(view.hiddenColumns)
-    setPage(0)
+    update({ ...viewStateOfSaved(view), page: 0 })
+    setActiveViewId(view.id)
   }
 
   function saveView(name: string) {
-    add({
-      id: newId(),
-      name,
-      filters,
-      sortKey: activeSortKey,
-      sortDir: activeSortDir,
-      hiddenColumns: hidden,
-    })
+    const view = toSavedView(newId(), name, viewStateOf(report))
+    add(view)
+    setActiveViewId(view.id)
   }
 
   function exportCsv() {
@@ -195,7 +215,7 @@ function Explorer() {
       <main className="shell-main">
         {dataSource.isSynthetic && (
           <p className="data-note">
-            Placeholder data: {branchTotal} invented branches, generated in your browser. None of it is
+            Placeholder data: invented branches and figures, generated in your browser. None of it is
             real.
           </p>
         )}
@@ -204,15 +224,22 @@ function Explorer() {
           <FilterBar
             filters={filters}
             months={months}
+            regionOptions={scope}
             onChange={updateFilters}
-            onReset={() => updateFilters(defaultFilters(months))}
+            onReset={resetFilters}
           />
           <SavedViews
             views={views}
+            defaultId={defaultId}
+            activeId={activeView?.id ?? null}
+            changed={viewChanged}
             canSave={can(role, 'save-view')}
             canDelete={can(role, 'delete-view')}
             onApply={applyView}
             onSave={saveView}
+            onUpdate={(view) => replace(toSavedView(view.id, view.name, viewStateOf(report)))}
+            onRename={(view, name) => replace({ ...view, name })}
+            onSetDefault={setDefault}
             onDelete={(view) => remove(view.id)}
           />
         </div>
@@ -223,7 +250,7 @@ function Explorer() {
           <section className="panel empty" aria-live="polite">
             <h2>No branches match these filters</h2>
             <p>Widen the date range, turn a region or category back on, or clear the branch search.</p>
-            <button type="button" className="btn" onClick={() => updateFilters(defaultFilters(months))}>
+            <button type="button" className="btn" onClick={resetFilters}>
               Reset filters
             </button>
           </section>
@@ -243,7 +270,7 @@ function Explorer() {
                             name="measure"
                             value={m}
                             checked={metric === m}
-                            onChange={() => setMetric(m)}
+                            onChange={() => update({ metric: m })}
                           />
                           <span>{m === 'revenue' ? 'Revenue' : 'Units'}</span>
                         </label>
@@ -251,7 +278,12 @@ function Explorer() {
                     </fieldset>
                   )}
                 </div>
-                <RegionLineChart months={chartMonths} series={series} metric={activeMetric} />
+                <RegionLineChart
+                  months={chartMonths}
+                  series={series}
+                  metric={activeMetric}
+                  events={events}
+                />
               </section>
 
               <section className="panel" aria-labelledby="top-heading">
@@ -287,9 +319,10 @@ function Explorer() {
                 onSort={handleSort}
                 page={safePage}
                 pageCount={pageCount}
-                pageSize={PAGE_SIZE}
+                pageSize={pageSize}
                 rowCount={sorted.length}
-                onPage={setPage}
+                onPage={(p) => update({ page: p })}
+                onPageSize={(size: PageSize) => update({ pageSize: size, page: 0 })}
               />
             </section>
           </>

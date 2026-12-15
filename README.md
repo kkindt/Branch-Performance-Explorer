@@ -4,19 +4,27 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 **Live demo:** [branch-performance-explorer.netlify.app](https://branch-performance-explorer.netlify.app)
 
-**All data is synthetic.** The 24 branches, regions and figures are invented and generated in the browser from a fixed seed. No company data or code is used anywhere in this project.
+**All data is synthetic.** The 25 branches, regions and figures are invented and generated in the browser from a fixed seed. No company data or code is used anywhere in this project.
 
 ## What it shows
 
 - **Filters:** branch search, date range, region and product category. Selections apply to every number on the page.
 - **KPIs, trend and leaders:** headline totals, a monthly line chart by region, and the top branches as bars.
-- **Report table:** sortable, column-toggleable, paginated, with a totals row and CSV export.
-- **Saved views:** name a combination of filters, sort and columns, and reapply it later (stored in the browser).
-- **Roles:** switch between Viewer, Analyst and Admin to see permissions change what is visible and allowed.
+- **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. The branch name stays in view when the table scrolls sideways on a phone.
+- **Shareable links:** filters, sort, columns, page and rows per page live in the URL, so a reload keeps your place and a link opens the same report.
+- **Saved views:** name a combination of filters, sort, columns and rows per page. The applied view is marked, shows when you've changed it, and can be updated, reverted, renamed or set to open by default (stored in the browser).
+- **Roles:** switch between Viewer, Regional, Analyst and Admin to see permissions change what is visible and allowed.
+- **Data with a story:** demand peaks every summer, a new branch opens in September 2024, and a new flavor launches in March 2025. The two events are marked on the trend chart.
 
 ## Design decisions worth talking about
 
 **Permissions shape the data, not just the buttons.** A Viewer never sees revenue anywhere: the KPI, the revenue columns, the revenue chart and the revenue sort all disappear, and the chart falls back to units. Saving, exporting and deleting views are separate permissions. If a role change removes the column you were sorting by, the table falls back to a visible column instead of sorting by something you can't see. Permissions live in one small file (`src/lib/permissions.ts`), so adding a role is one entry.
+
+**Permissions filter rows too.** The Regional role manages the South only. Rows from other regions are dropped before anything else runs, so the KPIs, both charts, the totals row, the branch count and the CSV all cover the South alone, and the region filter only offers the South. Switching back to Analyst restores the region selection you had, because the scope is applied when the page computes the report rather than written into your filters.
+
+**The URL is the report.** Every change goes through one `update` function that sets state and rewrites the query string, and the page reads the query string on load. Only values that differ from the default are written, so the plain report keeps a clean URL. Invalid or outdated values fall back to defaults instead of breaking the page. The role is left out on purpose: a link can't grant access. Parsing and writing live in `src/lib/reportState.ts` and are unit tested.
+
+**Saved views behave like a product feature.** Whether the applied view has changed is derived by comparing it with what's on screen, not tracked with flags, so undoing a change by hand clears the "Changed" tag on its own. Names are checked for duplicates ignoring case and spacing. A link always wins over the default view, so a shared link opens what the sender saw.
 
 **One seam for data.** The UI only knows about `DataSource` in `src/data/source.ts`. Swapping the placeholder for a REST endpoint, a CSV import or a database view means returning `Row[]` from one function. Everything downstream (filtering, aggregation, charts) is pure functions in `src/lib/query.ts`.
 
@@ -26,15 +34,19 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 **React 19 where it earns its place.** Data loads through `use()` inside `Suspense`, and the search box uses `useDeferredValue` so typing stays responsive while the table recomputes.
 
+**Synthetic data with deliberate patterns.** The generator gives every product line a summer bell curve (the Seasonal line swings hardest), opens a new branch in September 2024 with no rows before it and a three-month ramp-up, and launches a new flavor in the Novelty line in March 2025 with a launch-month spike that settles into a lasting lift. The new branch also exercises the "no data before this month" case. Both events are drawn as dashed markers on the trend chart, appear in the tooltip and keyboard readout, and are listed in the chart's text description. A marker only shows while its region or category is in view.
+
 **Charts are hand-built SVG.** No chart library, so every mark, scale and label is a deliberate choice. Lines are 2px, bars are rounded only at the data end, and a region keeps its color no matter which regions are filtered. The four series colors were checked with a color-vision-deficiency validator in both light and dark mode. Because three of the four light-mode colors are below 3:1 contrast on white, the charts also carry a legend, a hover and keyboard tooltip, and the full table as a text alternative.
 
 ## Accessibility
 
+- A `main` landmark and a skip link to the branch table. An axe-core scan (WCAG 2.2 AA plus best practices) reports no issues at desktop or phone width.
 - Semantic table with a caption, `scope`, and `aria-sort` on sortable headers.
 - Everything works from the keyboard. The line chart takes focus and reads one month at a time with the arrow keys, announced through a live region.
-- Visible focus rings, labelled form controls, and grouped checkboxes with legends.
+- Visible focus rings, labelled form controls, and grouped checkboxes with legends. Selected filter chips carry a check mark, so their state doesn't rest on color alone.
+- The Columns menu closes with Escape or a click outside and returns focus to its button.
 - Light and dark themes follow the system setting. Reduced-motion is respected.
-- Layout holds at phone width with no horizontal page scroll (the table scrolls inside its own region).
+- Layout holds at phone width with no horizontal page scroll. The table scrolls inside its own region, with a sticky branch column and an edge shadow that shows there's more to the right.
 
 ## Run it
 
@@ -51,7 +63,8 @@ npm test         # unit tests (Vitest)
 ```
 src/
   data/        row type, seeded generator, DataSource seam
-  lib/         query (filter, aggregate, sort), columns, permissions, formats, CSV, saved views
+  lib/         query (filter, aggregate, sort), report state and URL, columns, permissions,
+               formats, CSV, saved views
   hooks/       saved views state
   components/  filters, KPIs, charts, table, role switcher, column picker, saved views
   App.tsx      state and layout

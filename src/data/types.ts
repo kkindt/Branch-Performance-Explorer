@@ -23,3 +23,14 @@ export interface Row {
   /** Share of units returned, 0 to 1. */
   returnRate: number
 }
+
+/** Something that happened in the data, marked on the trend chart so the pattern is explained. */
+export interface DataEvent {
+  /** YYYY-MM. */
+  month: string
+  label: string
+  /** Only relevant while this region is in view. */
+  region?: Region
+  /** Only relevant while this category is in view. */
+  category?: Category
+}

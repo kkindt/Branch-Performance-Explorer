@@ -1,4 +1,5 @@
 import type { ColumnKey, Filters, SortDir } from './query.ts'
+import { PAGE_SIZES, type PageSize, type ViewState } from './reportState.ts'
 
 export interface SavedView {
   id: string
@@ -7,9 +8,12 @@ export interface SavedView {
   sortKey: ColumnKey
   sortDir: SortDir
   hiddenColumns: ColumnKey[]
+  /** Added after the first release, so older saved views may not have it. */
+  pageSize?: PageSize
 }
 
 const STORAGE_KEY = 'report-explorer:views:v1'
+const DEFAULT_KEY = 'report-explorer:default-view:v1'
 
 function looksLikeView(value: unknown): value is SavedView {
   if (typeof value !== 'object' || value === null) return false
@@ -21,6 +25,34 @@ function looksLikeView(value: unknown): value is SavedView {
     v.filters !== null &&
     Array.isArray(v.hiddenColumns)
   )
+}
+
+export function viewStateOfSaved(view: SavedView): ViewState {
+  return {
+    filters: view.filters,
+    sortKey: view.sortKey,
+    sortDir: view.sortDir,
+    hidden: view.hiddenColumns,
+    pageSize: PAGE_SIZES.find((s) => s === view.pageSize) ?? 8,
+  }
+}
+
+export function toSavedView(id: string, name: string, state: ViewState): SavedView {
+  return {
+    id,
+    name,
+    filters: state.filters,
+    sortKey: state.sortKey,
+    sortDir: state.sortDir,
+    hiddenColumns: state.hidden,
+    pageSize: state.pageSize,
+  }
+}
+
+/** Case and spacing don't make a new name: "Q3 review" and "q3  review" clash. */
+export function nameTaken(views: readonly SavedView[], name: string, exceptId?: string): boolean {
+  const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+  return views.some((v) => v.id !== exceptId && norm(v.name) === norm(name))
 }
 
 /** Storage can be blocked or full, so every access is guarded. */
@@ -40,5 +72,22 @@ export function persistViews(views: readonly SavedView[]): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(views))
   } catch {
     // Saved views are a convenience; the report still works without them.
+  }
+}
+
+export function loadDefaultViewId(): string | null {
+  try {
+    return localStorage.getItem(DEFAULT_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function persistDefaultViewId(id: string | null): void {
+  try {
+    if (id === null) localStorage.removeItem(DEFAULT_KEY)
+    else localStorage.setItem(DEFAULT_KEY, id)
+  } catch {
+    // As above: losing the default only means the plain report opens first.
   }
 }

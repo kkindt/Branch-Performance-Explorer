@@ -827,3 +827,102 @@ th.num .sort {
     animation: none !important;
   }
 }
+
+/* Event markers on the trend chart */
+.event-marker line {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-svg .event-marker text {
+  fill: var(--ink);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.tooltip-event {
+  margin-bottom: 4px;
+  color: var(--ink-2);
+  font-style: italic;
+}
+
+/* Saved views: what's applied, whether it changed, and what to do about it */
+.view-list li {
+  align-items: center;
+}
+
+.view-list li .btn-link {
+  margin-right: auto;
+}
+
+.view-list li.is-active .btn-link {
+  font-weight: 650;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.tag-changed {
+  margin-left: 8px;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.view-active {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--accent-wash);
+}
+
+.view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.btn-quiet.small {
+  padding: 3px 10px;
+  font-size: 0.85rem;
+  background: var(--surface);
+}
+
+.btn-quiet[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-quiet[aria-pressed='true']::before {
+  content: '✓ ' / '';
+}
+
+.muted.small {
+  font-size: 0.85rem;
+}
+
+.pager-buttons {
+  align-items: center;
+}
+
+.pager-buttons label {
+  white-space: nowrap;
+}
+
+.pager-buttons select {
+  margin-right: 8px;
+}
