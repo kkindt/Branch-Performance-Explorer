@@ -7,6 +7,7 @@ import {
   monthsInRange,
   previousPeriod,
   describeChange,
+  branchDetail,
   resolveSort,
   sortBranchRows,
   totalRow,
@@ -316,5 +317,36 @@ describe('describeChange', () => {
 
   it('gives no comparison when the previous amount is zero', () => {
     expect(describeChange(5, 0, 'amount', 'previous month')).toBeNull()
+  })
+})
+
+describe('branchDetail', () => {
+  const rows = [
+    row({ branchId: 'b1', month: '2025-02', category: 'Core', units: 100, revenue: 1000, onTimeRate: 0.9 }),
+    row({ branchId: 'b1', month: '2025-01', category: 'Novelty', units: 300, revenue: 2000, onTimeRate: 0.5 }),
+    row({ branchId: 'b1', month: '2025-02', category: 'Novelty', units: 100, revenue: 500, onTimeRate: 1 }),
+    row({ branchId: 'b2', month: '2025-01', category: 'Core', units: 999, revenue: 9999 }),
+  ]
+
+  it('groups one branch by month, in order, skipping other branches', () => {
+    const { months } = branchDetail(rows, 'b1')
+    expect(months.map((m) => m.key)).toEqual(['2025-01', '2025-02'])
+    expect(months[1].units).toBe(200)
+    expect(months[1].revenue).toBe(1500)
+  })
+
+  it('weights rates by units within a slice', () => {
+    const { months } = branchDetail(rows, 'b1')
+    expect(months[1].onTimeRate).toBeCloseTo(0.95)
+  })
+
+  it('groups by category, largest first', () => {
+    const { categories } = branchDetail(rows, 'b1')
+    expect(categories.map((c) => c.key)).toEqual(['Novelty', 'Core'])
+    expect(categories[0].onTimeRate).toBeCloseTo((0.5 * 300 + 1 * 100) / 400)
+  })
+
+  it('returns empty lists for a branch with no rows in range', () => {
+    expect(branchDetail(rows, 'nope')).toEqual({ months: [], categories: [] })
   })
 })

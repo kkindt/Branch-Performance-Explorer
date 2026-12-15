@@ -207,3 +207,39 @@ export function describeChange(
   if (pct === 0) return `No change on ${periodLabel}`
   return `${pct > 0 ? 'Up' : 'Down'} ${Math.abs(pct).toFixed(1)}% on ${periodLabel}`
 }
+
+/** One slice of a single branch (a month or a category), with weighted rates. */
+export interface BranchSlice {
+  key: string
+  revenue: number
+  units: number
+  revenuePerUnit: number
+  onTimeRate: number
+  returnRate: number
+}
+
+/**
+ * Drill-down for one branch: its rows (already filtered) grouped by month and by category.
+ * Months with no rows (e.g. before a branch opened) are left out rather than shown as zero.
+ */
+export function branchDetail(
+  rows: readonly Row[],
+  branchId: string,
+): { months: BranchSlice[]; categories: BranchSlice[] } {
+  const mine = rows.filter((r) => r.branchId === branchId)
+  const groupBy = (keyOf: (r: Row) => string): BranchSlice[] =>
+    aggregateByBranch(mine.map((r) => ({ ...r, branchId: keyOf(r) }))).map(
+      ({ branchId: key, revenue, units, revenuePerUnit, onTimeRate, returnRate }) => ({
+        key,
+        revenue,
+        units,
+        revenuePerUnit,
+        onTimeRate,
+        returnRate,
+      }),
+    )
+  return {
+    months: groupBy((r) => r.month).sort((a, b) => a.key.localeCompare(b.key)),
+    categories: groupBy((r) => r.category).sort((a, b) => b.units - a.units),
+  }
+}
