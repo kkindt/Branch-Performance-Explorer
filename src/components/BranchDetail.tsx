@@ -1,0 +1,96 @@
+import { useEffect, useRef } from 'react'
+import { formatCurrency, formatInt, formatPercent, monthLabel } from '../lib/format.ts'
+import type { BranchSlice } from '../lib/query.ts'
+
+interface Props {
+  branch: string
+  region: string
+  months: readonly BranchSlice[]
+  categories: readonly BranchSlice[]
+  showRevenue: boolean
+  onClose(): void
+}
+
+/** Drill-down for one branch: category mix and month by month, as tables. */
+export function BranchDetail({ branch, region, months, categories, showRevenue, onClose }: Props) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // Move focus to the panel when it opens or switches branch, so keyboard and screen reader users land on it.
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [branch])
+
+  return (
+    <section
+      className="panel branch-detail"
+      aria-labelledby="detail-heading"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose()
+      }}
+    >
+      <div className="panel-head">
+        <h2 id="detail-heading" ref={headingRef} tabIndex={-1}>
+          {branch} <span className="muted">({region})</span>
+        </h2>
+        <button type="button" className="btn-quiet" onClick={onClose}>
+          Close detail
+        </button>
+      </div>
+      {months.length === 0 ? (
+        <p>No rows for this branch in the selected range. Widen the dates or filters to see it.</p>
+      ) : (
+        <div className="detail-grid">
+          <SliceTable caption="By product category" keyLabel="Category" slices={categories} showRevenue={showRevenue} />
+          <SliceTable
+            caption="Month by month"
+            keyLabel="Month"
+            slices={months}
+            showRevenue={showRevenue}
+            formatKey={(k) => monthLabel(k, 'long')}
+          />
+        </div>
+      )}
+    </section>
+  )
+}
+
+function SliceTable({
+  caption,
+  keyLabel,
+  slices,
+  showRevenue,
+  formatKey = (k) => k,
+}: {
+  caption: string
+  keyLabel: string
+  slices: readonly BranchSlice[]
+  showRevenue: boolean
+  formatKey?: (key: string) => string
+}) {
+  return (
+    <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
+      <table>
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{keyLabel}</th>
+            {showRevenue && <th scope="col" className="num">Revenue</th>}
+            <th scope="col" className="num">Units</th>
+            <th scope="col" className="num">On-time</th>
+            <th scope="col" className="num">Returns</th>
+          </tr>
+        </thead>
+        <tbody>
+          {slices.map((s) => (
+            <tr key={s.key}>
+              <th scope="row">{formatKey(s.key)}</th>
+              {showRevenue && <td className="num">{formatCurrency(s.revenue)}</td>}
+              <td className="num">{formatInt(s.units)}</td>
+              <td className="num">{formatPercent(s.onTimeRate)}</td>
+              <td className="num">{formatPercent(s.returnRate)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

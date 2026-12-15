@@ -18,3 +18,22 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  smoke:
+    # Browser smoke check: axe-core (WCAG 2.2 AA) at desktop and phone width, as each role.
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the build and run the smoke check
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          npx --yes wait-on@8 http://localhost:4173/ --timeout 30000
+          npm run smoke

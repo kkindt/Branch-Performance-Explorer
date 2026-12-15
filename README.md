@@ -2,18 +2,27 @@
 
 [![CI](https://github.com/kkindt/Branch-Performance-Explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/kkindt/Branch-Performance-Explorer/actions/workflows/ci.yml)
 
-An interactive report for a multi-branch operation, built with React 19 and TypeScript. It is a modern take on the kind of Interactive Report I built in Oracle APEX against a production Oracle database: pick a date range, slice by region and category, see the trend and the leaders, and drill into every branch in a sortable table.
+An interactive report for a multi-branch operation, built with React 19 and TypeScript. It is a modern take on the kind of Interactive Report I built in Oracle APEX against a production Oracle database: pick a date range, slice by region and category, see the trend and the leaders, and compare every branch in a sortable table, then drill into one.
 
 **Live demo:** [branch-performance-explorer.netlify.app](https://branch-performance-explorer.netlify.app)
 
 **All data is synthetic.** The 25 branches, regions and figures are invented and generated in the browser from a fixed seed. No company data or code is used anywhere in this project.
+
+![The report for 2025: filters, KPIs with change against the previous year, trend chart by region and top branches](docs/screenshot.png)
+
+## Try it in 30 seconds
+
+1. **Switch to Viewer** (top right). Revenue disappears from the KPIs, charts, table and CSV, not just the buttons. Then try **Regional**: every number shrinks to the South.
+2. **Save a view.** As Analyst, filter to one region, sort a column, and save it with a name. Change a filter and the view is marked "Changed"; update or revert it.
+3. **Export CSV or share the link.** The URL holds the whole report, so a reload or a pasted link opens the same view.
 
 ## What it shows
 
 - **Filters:** branch search, date range, region and product category. Selections apply to every number on the page.
 - **KPIs, trend and leaders:** headline totals with the change against the previous period, a monthly line chart by region, and the top branches as bars.
 - **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. The branch name stays in view when the table scrolls sideways on a phone.
-- **Shareable links:** filters, sort, columns, page and rows per page live in the URL, so a reload keeps your place and a link opens the same report.
+- **Branch drill-down:** select a branch name in the table to see its product category mix and month-by-month figures, with the same filters, role and permissions. Focus moves to the detail and back to the table when you close it (Escape works too), and the open branch is part of the link.
+- **Shareable links:** filters, sort, columns, page, rows per page and the open branch live in the URL, so a reload keeps your place and a link opens the same report.
 - **Saved views:** name a combination of filters, sort, columns and rows per page. The applied view is marked, shows when you've changed it, and can be updated, reverted, renamed or set to open by default (stored in the browser).
 - **Roles:** switch between Viewer, Regional, Analyst and Admin to see permissions change what is visible and allowed.
 - **Data with a story:** demand peaks every summer, a new branch opens in September 2024, and a new flavor launches in March 2025. The two events are marked on the trend chart.
@@ -44,7 +53,7 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 ## Accessibility
 
-- A `main` landmark and a skip link to the branch table. An axe-core scan (WCAG 2.2 AA plus best practices) reports no issues at desktop or phone width.
+- A `main` landmark and a skip link to the branch table. An axe-core scan (WCAG 2.2 AA plus best practices) reports no issues at desktop or phone width, for every role. CI repeats that scan on every pull request (`scripts/smoke.mjs`), along with a check for console errors and horizontal scroll at phone width.
 - Semantic table with a caption, `scope`, and `aria-sort` on sortable headers.
 - Everything works from the keyboard. The line chart takes focus and reads one month at a time with the arrow keys, announced through a live region.
 - Visible focus rings, labelled form controls, and grouped checkboxes with legends. Selected filter chips carry a check mark, so their state doesn't rest on color alone.
@@ -60,7 +69,11 @@ npm run dev      # development server
 npm run build    # typecheck and production build
 npm run lint
 npm test         # unit tests (Vitest)
+npm run smoke    # browser smoke check: axe-core, console errors, phone overflow
+                 # (needs `npm run build` and `npx vite preview --port 4173` running)
 ```
+
+GitHub Actions runs lint, tests and build, then the smoke check, on every pull request and push to `main`.
 
 ## Project layout
 

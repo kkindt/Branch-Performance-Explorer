@@ -5,6 +5,7 @@ import { FilterBar } from './components/FilterBar.tsx'
 import { KpiRow, type Kpi } from './components/KpiRow.tsx'
 import { RegionLineChart } from './components/RegionLineChart.tsx'
 import { ReportTable } from './components/ReportTable.tsx'
+import { BranchDetail } from './components/BranchDetail.tsx'
 import { RoleSwitcher } from './components/RoleSwitcher.tsx'
 import { SavedViews } from './components/SavedViews.tsx'
 import { dataSource, getRows } from './data/source.ts'
@@ -25,6 +26,7 @@ import {
   monthsInRange,
   previousPeriod,
   describeChange,
+  branchDetail,
   resolveSort,
   sortBranchRows,
   totalRow,
@@ -162,6 +164,14 @@ function Explorer() {
   const activeView = views.find((v) => v.id === activeViewId) ?? null
   const viewChanged =
     activeView !== null && !sameView(viewStateOfSaved(activeView), viewStateOf(report))
+
+  // Only show detail for a branch that's still in view (filters or role scope can remove it).
+  const detailId = report.branch
+  const detailRow = detailId === null ? undefined : branchRows.find((b) => b.branchId === detailId)
+  const detail = useMemo(
+    () => (detailRow === undefined ? null : branchDetail(filtered, detailRow.branchId)),
+    [filtered, detailRow],
+  )
 
   const kpis: Kpi[] = [
     ...(canSeeRevenue ? [{ label: 'Revenue', value: formatCurrencyCompact(total.revenue), change: change('revenue', 'amount') }] : []),
@@ -338,8 +348,23 @@ function Explorer() {
                 rowCount={sorted.length}
                 onPage={(p) => update({ page: p })}
                 onPageSize={(size: PageSize) => update({ pageSize: size, page: 0 })}
+                onOpenBranch={(id) => update({ branch: id })}
               />
             </section>
+
+            {detailRow !== undefined && detail !== null && (
+              <BranchDetail
+                branch={detailRow.branch}
+                region={detailRow.region}
+                months={detail.months}
+                categories={detail.categories}
+                showRevenue={canSeeRevenue}
+                onClose={() => {
+                  update({ branch: null })
+                  document.getElementById('table-heading')?.focus()
+                }}
+              />
+            )}
           </>
         )}
       </main>

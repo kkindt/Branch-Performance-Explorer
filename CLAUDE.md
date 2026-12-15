@@ -9,7 +9,7 @@ Project 1 of 3 portfolio projects for Kristopher Kindt, aimed at design-engineer
 - **Synthetic data only.** Never use or imply real data, code, schemas, customer names or screenshots from any past employer. Describe past work in general terms.
 - **No overclaiming.** README and resume text must stay accurate. Don't claim experience Kristopher doesn't have.
 - Kristopher will outline any custom synthetic data. `src/data/generate.ts` is a placeholder.
-- Keep the stack small: Vitest is the only test tool; no chart library, no CSS framework, no state library. One hand-written stylesheet (`src/index.css`) with CSS variables, system font stack.
+- Keep the stack small: Vitest for unit tests; the only other check is `scripts/smoke.mjs` (Playwright library + axe-core, no test runner) run in CI; no chart library, no CSS framework, no state library. One hand-written stylesheet (`src/index.css`) with CSS variables, system font stack.
 
 ## Commands
 ```bash
@@ -18,6 +18,7 @@ npm run dev      # dev server
 npm run build    # tsc -b + vite build (output: dist/)
 npm run lint     # oxlint
 npm test         # vitest run (tests sit next to the code, e.g. src/lib/query.test.ts)
+npm run smoke    # axe + console + phone-overflow check; needs build + `npx vite preview --port 4173` running
 ```
 Keep changes small. Run build, lint and tests after each change; all must stay clean.
 
@@ -47,4 +48,10 @@ Write to `claude/session-logs/YYYY-MM-DD.md` in the project files (create if mis
 Summer bell curve for every product line; a new branch (Willow Creek, West) opens 2024-09 with no earlier rows; a new flavor launches in Novelty in 2025-03 with a spike then a lasting lift. Events are in `DATA_EVENTS` in `src/data/generate.ts` and drawn on the trend chart.
 
 ## Next steps
-1. Ideas: inline annotations for an editing role; mock REST API with loading and error states; branch drill-down.
+Site review (Claude Doc https://claude.ai/artifact/6jxZYjXtZTLLcqgYkAFsqp) status after PR 4. Done: 1–11, 13, 16–18, 20–22.
+1. **Item 12, branch drill-down (mostly done).** Done: `branchDetail()` in `query.ts` (tested), `BranchDetail.tsx` panel with category and month tables, opened from the branch name in the table, focus moves in and back, Escape closes, hides revenue for Viewer, open branch in the URL as `branch=<id>` (`ReportState.branch`, not part of saved views). Remaining (optional): a small line chart of the branch's months above the month table, reusing the chart styles; keep the table as the text alternative.
+2. **Item 14, group by region with subtotals (started).** Done: pure `groupByRegion(rows, REGIONS)` in `query.ts` (tested; keeps sorted order, subtotals via `totalRow`, so rates re-weight). Remaining: (a) `groupBy: 'none' | 'region'` in `ViewState` + URL (`group=region`) + tests in `reportState.test.ts`; (b) "Group by region" toggle in the table toolbar via `update()`; (c) in `ReportTable`, when grouped, render one `<tbody>` per region with a heading row (`<th scope="rowgroup" colSpan>`) and a subtotal row, and turn off pagination (show all); (d) CSV and README.
+3. **Item 15, highlight rules.** Not started. Analyst-only rule like "On-time under 90%", rows marked with an icon and text, not only color.
+4. **Item 19, mock REST API** with loading and error states behind the `DataSource` seam.
+5. **Item 23, screen reader pass** (Kristopher, VoiceOver).
+Other ideas: inline annotations for an editing role.

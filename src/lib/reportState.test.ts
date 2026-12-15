@@ -50,6 +50,7 @@ describe('parseReportState', () => {
       pageSize: 'all',
       metric: 'units',
       page: 1,
+      branch: 'b3',
     }
     expect(parseReportState(serializeReportState(state, MONTHS), MONTHS)).toEqual(state)
     expect(parseReportState('', MONTHS)).toEqual(d)
@@ -84,5 +85,17 @@ describe('sameView', () => {
     expect(sameView(a, reordered)).toBe(true)
     expect(sameView(a, { ...a, pageSize: 25 })).toBe(false)
     expect(sameView(a, { ...a, filters: { ...a.filters, search: 'x' } })).toBe(false)
+  })
+})
+
+describe('branch drill-down in the URL', () => {
+  const months = ['2025-01', '2025-02', '2025-03']
+
+  it('round-trips the open branch and leaves it out when closed', () => {
+    const state = { ...defaultReportState(months), branch: 'b7' }
+    const query = serializeReportState(state, months)
+    expect(query).toContain('branch=b7')
+    expect(parseReportState(query, months).branch).toBe('b7')
+    expect(serializeReportState(defaultReportState(months), months)).not.toContain('branch')
   })
 })
