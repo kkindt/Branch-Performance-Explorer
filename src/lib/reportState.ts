@@ -1,5 +1,6 @@
 import { CATEGORIES, REGIONS, type Category, type Region } from '../data/types.ts'
 import type { ColumnKey, Filters, Metric, SortDir } from './query.ts'
+import { parseRule, serializeRule, type HighlightRule } from './highlight.ts'
 
 export const PAGE_SIZES = [8, 25, 'all'] as const
 export type PageSize = (typeof PAGE_SIZES)[number]
@@ -24,6 +25,8 @@ export interface ViewState {
   pageSize: PageSize
   /** Control break in the table. Grouped tables show every row (no pagination). */
   groupBy: GroupBy
+  /** Rows matching this rule are flagged in the table. */
+  highlight: HighlightRule | null
 }
 
 /** Everything the URL carries. The role is left out on purpose: a link can't grant access. */
@@ -49,6 +52,7 @@ export function defaultReportState(months: readonly string[]): ReportState {
     hidden: [],
     pageSize: 8,
     groupBy: 'none',
+    highlight: null,
     metric: 'revenue',
     page: 0,
     branch: null,
@@ -106,6 +110,7 @@ export function parseReportState(search: string, months: readonly string[]): Rep
     hidden: hidden ? pick(COLUMN_KEYS, hidden).filter((k) => k !== 'branch') : d.hidden,
     pageSize,
     groupBy: p.get('group') === 'region' ? 'region' : 'none',
+    highlight: parseRule(p.get('flag')),
     metric: measure === 'units' || measure === 'revenue' ? measure : d.metric,
     page: Number.isInteger(page) && page > 1 ? page - 1 : 0,
     branch: p.get('branch') || null,
@@ -137,6 +142,7 @@ export function serializeReportState(state: ReportState, months: readonly string
   if (state.pageSize !== d.pageSize) p.set('rows', String(state.pageSize))
   if (state.page > 0) p.set('page', String(state.page + 1))
   if (state.groupBy !== d.groupBy) p.set('group', state.groupBy)
+  if (state.highlight !== null) p.set('flag', serializeRule(state.highlight))
   if (state.metric !== d.metric) p.set('measure', state.metric)
   if (state.branch !== null) p.set('branch', state.branch)
 
@@ -145,8 +151,8 @@ export function serializeReportState(state: ReportState, months: readonly string
 }
 
 export function viewStateOf(state: ReportState): ViewState {
-  const { filters, sortKey, sortDir, hidden, pageSize, groupBy } = state
-  return { filters, sortKey, sortDir, hidden, pageSize, groupBy }
+  const { filters, sortKey, sortDir, hidden, pageSize, groupBy, highlight } = state
+  return { filters, sortKey, sortDir, hidden, pageSize, groupBy, highlight }
 }
 
 /** True when two views would show the same report. Order of selections doesn't matter. */
@@ -161,6 +167,9 @@ export function sameView(a: ViewState, b: ViewState): boolean {
     a.sortDir === b.sortDir &&
     sameList(pick(COLUMN_KEYS, a.hidden), pick(COLUMN_KEYS, b.hidden)) &&
     a.pageSize === b.pageSize &&
-    a.groupBy === b.groupBy
+    a.groupBy === b.groupBy &&
+    (a.highlight === null || b.highlight === null
+      ? a.highlight === b.highlight
+      : serializeRule(a.highlight) === serializeRule(b.highlight))
   )
 }

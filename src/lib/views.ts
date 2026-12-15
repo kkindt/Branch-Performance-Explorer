@@ -1,4 +1,5 @@
 import type { ColumnKey, Filters, SortDir } from './query.ts'
+import { parseRule, serializeRule } from './highlight.ts'
 import { PAGE_SIZES, type GroupBy, type PageSize, type ViewState } from './reportState.ts'
 
 export interface SavedView {
@@ -12,6 +13,8 @@ export interface SavedView {
   pageSize?: PageSize
   /** Added later still; missing means not grouped. */
   groupBy?: GroupBy
+  /** Highlight rule in its URL form, e.g. "onTimeRate:below:0.9". */
+  highlight?: string
 }
 
 const STORAGE_KEY = 'report-explorer:views:v1'
@@ -37,6 +40,7 @@ export function viewStateOfSaved(view: SavedView): ViewState {
     hidden: view.hiddenColumns,
     pageSize: PAGE_SIZES.find((s) => s === view.pageSize) ?? 8,
     groupBy: view.groupBy === 'region' ? 'region' : 'none',
+    highlight: parseRule(view.highlight ?? null),
   }
 }
 
@@ -50,6 +54,7 @@ export function toSavedView(id: string, name: string, state: ViewState): SavedVi
     hiddenColumns: state.hidden,
     pageSize: state.pageSize,
     groupBy: state.groupBy,
+    highlight: state.highlight === null ? undefined : serializeRule(state.highlight),
   }
 }
 

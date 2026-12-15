@@ -49,6 +49,7 @@ describe('parseReportState', () => {
       hidden: ['region', 'revenuePerUnit'],
       pageSize: 'all',
       groupBy: 'region',
+      highlight: { metric: 'onTimeRate', op: 'below', value: 0.9 },
       metric: 'units',
       page: 1,
       branch: 'b3',
