@@ -48,4 +48,10 @@ Write to `claude/session-logs/YYYY-MM-DD.md` in the project files (create if mis
 Summer bell curve for every product line; a new branch (Willow Creek, West) opens 2024-09 with no earlier rows; a new flavor launches in Novelty in 2025-03 with a spike then a lasting lift. Events are in `DATA_EVENTS` in `src/data/generate.ts` and drawn on the trend chart.
 
 ## Next steps
-1. Ideas: inline annotations for an editing role; mock REST API with loading and error states; branch drill-down.
+Site review (Claude Doc https://claude.ai/artifact/6jxZYjXtZTLLcqgYkAFsqp) status after PR 4. Done: 1–11, 13, 16–18, 20–22.
+1. **Item 12, branch drill-down (in progress).** Done: `branchDetail()` in `query.ts` (tested), `BranchDetail.tsx` panel with category and month tables, opened from the branch name in the table, focus in and back out, hides revenue for Viewer. Remaining: (a) put the open branch in the URL as `branch=<id>` via `update()`/`reportState.ts` with a test; (b) optional small line chart of the branch's months above the month table (keep table as the text alternative); (c) Escape closes the panel.
+2. **Item 14, group by region with subtotals.** Not started. Plan: pure `subtotalsByRegion(branchRows)` reusing `totalRow` per region (re-weights rates), a "Group by region" toggle in the table toolbar stored in report state/URL, subtotal rows as `<tr>` with `<th scope="rowgroup">`.
+3. **Item 15, highlight rules.** Not started. Analyst-only rule like "On-time under 90%", rows marked with an icon and text, not only color.
+4. **Item 19, mock REST API** with loading and error states behind the `DataSource` seam.
+5. **Item 23, screen reader pass** (Kristopher, VoiceOver).
+Other ideas: inline annotations for an editing role.

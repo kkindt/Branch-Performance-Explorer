@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/kkindt/Branch-Performance-Explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/kkindt/Branch-Performance-Explorer/actions/workflows/ci.yml)
 
-An interactive report for a multi-branch operation, built with React 19 and TypeScript. It is a modern take on the kind of Interactive Report I built in Oracle APEX against a production Oracle database: pick a date range, slice by region and category, see the trend and the leaders, and compare every branch in a sortable table.
+An interactive report for a multi-branch operation, built with React 19 and TypeScript. It is a modern take on the kind of Interactive Report I built in Oracle APEX against a production Oracle database: pick a date range, slice by region and category, see the trend and the leaders, and compare every branch in a sortable table, then drill into one.
 
 **Live demo:** [branch-performance-explorer.netlify.app](https://branch-performance-explorer.netlify.app)
 
@@ -21,6 +21,7 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 - **Filters:** branch search, date range, region and product category. Selections apply to every number on the page.
 - **KPIs, trend and leaders:** headline totals with the change against the previous period, a monthly line chart by region, and the top branches as bars.
 - **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. The branch name stays in view when the table scrolls sideways on a phone.
+- **Branch drill-down:** select a branch name in the table to see its product category mix and month-by-month figures, with the same filters, role and permissions. Focus moves to the detail and back to the table when you close it.
 - **Shareable links:** filters, sort, columns, page and rows per page live in the URL, so a reload keeps your place and a link opens the same report.
 - **Saved views:** name a combination of filters, sort, columns and rows per page. The applied view is marked, shows when you've changed it, and can be updated, reverted, renamed or set to open by default (stored in the browser).
 - **Roles:** switch between Viewer, Regional, Analyst and Admin to see permissions change what is visible and allowed.

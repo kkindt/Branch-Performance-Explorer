@@ -18,6 +18,8 @@ interface Props {
   rowCount: number
   onPage(page: number): void
   onPageSize(size: PageSize): void
+  /** Opens the drill-down for a branch. */
+  onOpenBranch?(branchId: string): void
 }
 
 export function ReportTable({
@@ -35,6 +37,7 @@ export function ReportTable({
   rowCount,
   onPage,
   onPageSize,
+  onOpenBranch,
 }: Props) {
   const sizeId = useId()
   const perPage = pageSize === 'all' ? Math.max(1, rowCount) : pageSize
@@ -74,7 +77,18 @@ export function ReportTable({
                 {columns.map((c) =>
                   c.key === 'branch' ? (
                     <th key={c.key} scope="row">
-                      {c.render(row)}
+                      {onOpenBranch ? (
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => onOpenBranch(row.branchId)}
+                          aria-label={`${row.branch}: show detail`}
+                        >
+                          {c.render(row)}
+                        </button>
+                      ) : (
+                        c.render(row)
+                      )}
                     </th>
                   ) : (
                     <td key={c.key} className={c.numeric ? 'num' : undefined}>
