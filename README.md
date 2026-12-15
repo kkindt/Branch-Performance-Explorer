@@ -9,7 +9,7 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 ## What it shows
 
 - **Filters:** branch search, date range, region and product category. Selections apply to every number on the page.
-- **KPIs, trend and leaders:** headline totals, a monthly line chart by region, and the top branches as bars.
+- **KPIs, trend and leaders:** headline totals with the change against the previous period, a monthly line chart by region, and the top branches as bars.
 - **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. The branch name stays in view when the table scrolls sideways on a phone.
 - **Shareable links:** filters, sort, columns, page and rows per page live in the URL, so a reload keeps your place and a link opens the same report.
 - **Saved views:** name a combination of filters, sort, columns and rows per page. The applied view is marked, shows when you've changed it, and can be updated, reverted, renamed or set to open by default (stored in the browser).
@@ -25,6 +25,8 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 **The URL is the report.** Every change goes through one `update` function that sets state and rewrites the query string, and the page reads the query string on load. Only values that differ from the default are written, so the plain report keeps a clean URL. Invalid or outdated values fall back to defaults instead of breaking the page. The role is left out on purpose: a link can't grant access. Parsing and writing live in `src/lib/reportState.ts` and are unit tested.
 
 **Saved views behave like a product feature.** Whether the applied view has changed is derived by comparing it with what's on screen, not tracked with flags, so undoing a change by hand clears the "Changed" tag on its own. Names are checked for duplicates ignoring case and spacing. A link always wins over the default view, so a shared link opens what the sender saw.
+
+**KPIs compare like with like.** Each KPI shows its change against the same number of months just before the range, with the same filters and role scope, in words as well as an arrow ("Up 4.2% on previous 12 months"). Rates change in percentage points, not percent. When the data doesn't reach back a full period, the comparison is left out rather than shown against a partial one.
 
 **One seam for data.** The UI only knows about `DataSource` in `src/data/source.ts`. Swapping the placeholder for a REST endpoint, a CSV import or a database view means returning `Row[]` from one function. Everything downstream (filtering, aggregation, charts) is pure functions in `src/lib/query.ts`.
 

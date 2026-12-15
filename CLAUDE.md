@@ -47,4 +47,4 @@ Write to `claude/session-logs/YYYY-MM-DD.md` in the project files (create if mis
 Summer bell curve for every product line; a new branch (Willow Creek, West) opens 2024-09 with no earlier rows; a new flavor launches in Novelty in 2025-03 with a spike then a lasting lift. Events are in `DATA_EVENTS` in `src/data/generate.ts` and drawn on the trend chart.
 
 ## Next steps
-1. Ideas: inline annotations for an editing role; mock REST API with loading and error states; branch drill-down; KPI change vs previous period.
+1. Ideas: inline annotations for an editing role; mock REST API with loading and error states; branch drill-down.

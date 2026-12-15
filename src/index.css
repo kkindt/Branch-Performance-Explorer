@@ -534,6 +534,14 @@ fieldset.chips {
   line-height: 1.2;
 }
 
+.kpi dd.kpi-change {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
 @media (max-width: 640px) {
   .kpi {
     border-right: 0;
