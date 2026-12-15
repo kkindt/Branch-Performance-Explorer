@@ -3,7 +3,7 @@ import { REGIONS, type Region } from '../data/types.ts'
 export const ROLES = ['viewer', 'regional', 'analyst', 'admin'] as const
 export type Role = (typeof ROLES)[number]
 
-export type Permission = 'view-revenue' | 'export-csv' | 'save-view' | 'delete-view'
+export type Permission = 'view-revenue' | 'export-csv' | 'save-view' | 'delete-view' | 'flag-rows'
 
 interface Grant {
   permissions: readonly Permission[]
@@ -20,9 +20,9 @@ const GRANTS: Record<Role, Grant> = {
     permissions: ['view-revenue', 'export-csv', 'save-view'],
     regions: [MANAGED_REGION],
   },
-  analyst: { permissions: ['view-revenue', 'export-csv', 'save-view'], regions: REGIONS },
+  analyst: { permissions: ['view-revenue', 'export-csv', 'save-view', 'flag-rows'], regions: REGIONS },
   admin: {
-    permissions: ['view-revenue', 'export-csv', 'save-view', 'delete-view'],
+    permissions: ['view-revenue', 'export-csv', 'save-view', 'delete-view', 'flag-rows'],
     regions: REGIONS,
   },
 }

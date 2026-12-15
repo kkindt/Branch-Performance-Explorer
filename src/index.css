@@ -112,6 +112,18 @@ ul {
   color: var(--ink-2);
 }
 
+.load-error {
+  max-width: 36rem;
+  margin: 48px auto;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.load-error p {
+  margin: 8px 0 16px;
+  color: var(--ink-2);
+}
+
 /* Layout */
 .shell {
   max-width: 1200px;
@@ -972,4 +984,65 @@ th.num .sort {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px;
+}
+
+/* Group by region: a heading row and a subtotal per region */
+tbody.group tr.group-head th {
+  padding-top: 16px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--ink-2);
+  text-transform: none;
+}
+
+tbody.group tr.group-head:hover,
+tbody.group tr.group-head:hover th,
+tbody.group tr.subtotal:hover,
+tbody.group tr.subtotal:hover th {
+  background: var(--surface);
+}
+
+tbody.group tr.subtotal th,
+tbody.group tr.subtotal td {
+  border-top: 1px solid var(--ink-2);
+  font-weight: 650;
+}
+
+button[aria-pressed='true'].btn-quiet {
+  background: var(--accent-wash);
+  border-color: var(--ink);
+}
+
+/* Highlight rules: flagged rows carry an icon and the word "Flagged", not only a tint */
+.highlight-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.highlight-form input {
+  width: 7em;
+}
+
+.highlight-status {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+tr.flagged,
+tr.flagged th {
+  background: var(--accent-wash);
+}
+
+.flag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--ink-2);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
