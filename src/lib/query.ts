@@ -134,6 +134,19 @@ export function sortBranchRows(
   })
 }
 
+/**
+ * The sort the table actually uses. If the requested column isn't visible (hidden, or the
+ * role can't see it), fall back to units descending, or to branch A to Z if units is gone too.
+ */
+export function resolveSort(
+  visible: readonly ColumnKey[],
+  key: ColumnKey,
+  dir: SortDir,
+): { key: ColumnKey; dir: SortDir } {
+  if (visible.includes(key)) return { key, dir }
+  return visible.includes('units') ? { key: 'units', dir: 'desc' } : { key: 'branch', dir: 'asc' }
+}
+
 export function monthsInRange(allMonths: readonly string[], from: string, to: string): string[] {
   return allMonths.filter((m) => m >= from && m <= to)
 }

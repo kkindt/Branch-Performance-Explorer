@@ -9,7 +9,7 @@ Project 1 of 3 portfolio projects for Kristopher Kindt, aimed at design-engineer
 - **Synthetic data only.** Never use or imply real data, code, schemas, customer names or screenshots from any past employer. Describe past work in general terms.
 - **No overclaiming.** README and resume text must stay accurate. Don't claim experience Kristopher doesn't have.
 - Kristopher will outline any custom synthetic data. `src/data/generate.ts` is a placeholder.
-- Keep the stack small: no chart library, no CSS framework, no state library. One hand-written stylesheet (`src/index.css`) with CSS variables, system font stack.
+- Keep the stack small: Vitest is the only test tool; no chart library, no CSS framework, no state library. One hand-written stylesheet (`src/index.css`) with CSS variables, system font stack.
 
 ## Commands
 ```bash
@@ -17,8 +17,9 @@ npm install
 npm run dev      # dev server
 npm run build    # tsc -b + vite build (output: dist/)
 npm run lint     # oxlint
+npm test         # vitest run (tests sit next to the code, e.g. src/lib/query.test.ts)
 ```
-Keep changes small. Run build and lint after each change; both must stay clean.
+Keep changes small. Run build, lint and tests after each change; all must stay clean.
 
 ## Architecture (where things go)
 - `src/data/` row type, seeded generator, `DataSource` seam (the only place data enters).
@@ -42,6 +43,5 @@ GitHub: `kkindt/Branch-Performance-Explorer` (app lives at the repo root). Deplo
 Write to `claude/session-logs/YYYY-MM-DD.md` in the project files (create if missing). Write after every finished piece of work, every decision, and every task switch; don't wait for the session to end. Each entry has four headings: What was done, Decisions made, Open threads, Errors.
 
 ## Next steps
-1. Unit tests for `src/lib/query.ts` (weighted rates, empty ranges, sort fallbacks).
-2. Known gaps: bar chart text small on desktop; branch column not sticky on phones.
-3. Ideas: inline annotations for an editing role; mock REST API with loading and error states.
+1. Known gaps: bar chart text small on desktop; branch column not sticky on phones.
+2. Ideas: inline annotations for an editing role; mock REST API with loading and error states.
