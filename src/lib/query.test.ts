@@ -8,6 +8,7 @@ import {
   previousPeriod,
   describeChange,
   branchDetail,
+  groupByRegion,
   resolveSort,
   sortBranchRows,
   totalRow,
@@ -348,5 +349,26 @@ describe('branchDetail', () => {
 
   it('returns empty lists for a branch with no rows in range', () => {
     expect(branchDetail(rows, 'nope')).toEqual({ months: [], categories: [] })
+  })
+})
+
+describe('groupByRegion', () => {
+  const rows = [
+    branchRow({ branchId: 'w1', region: 'West', units: 100, onTimeRate: 1 }),
+    branchRow({ branchId: 'n1', region: 'North', units: 300, onTimeRate: 0.8 }),
+    branchRow({ branchId: 'w2', region: 'West', units: 300, onTimeRate: 0.6 }),
+  ]
+
+  it('groups in region order, keeps branch order, skips empty regions', () => {
+    const groups = groupByRegion(rows, REGIONS)
+    expect(groups.map((g) => g.region)).toEqual(['North', 'West'])
+    expect(groups[1].rows.map((r) => r.branchId)).toEqual(['w1', 'w2'])
+  })
+
+  it('re-weights subtotal rates by units instead of averaging them', () => {
+    const west = groupByRegion(rows, REGIONS)[1].subtotal
+    expect(west.units).toBe(400)
+    expect(west.onTimeRate).toBeCloseTo(0.7) // not (1 + 0.6) / 2 = 0.8
+    expect(west.branch).toBe('West subtotal')
   })
 })

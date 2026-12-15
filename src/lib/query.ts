@@ -243,3 +243,24 @@ export function branchDetail(
     categories: groupBy((r) => r.category).sort((a, b) => b.units - a.units),
   }
 }
+
+/** Branch rows grouped by region (in REGIONS order), each with a re-weighted subtotal. */
+export interface RegionGroup {
+  region: Region
+  rows: BranchRow[]
+  subtotal: BranchRow
+}
+
+/**
+ * Control break by region for the table. Keeps the incoming (sorted) order of branches
+ * inside each group, and builds subtotals with `totalRow`, so rates are re-weighted by
+ * units rather than averaged.
+ */
+export function groupByRegion(rows: readonly BranchRow[], regionOrder: readonly Region[]): RegionGroup[] {
+  return regionOrder
+    .map((region) => {
+      const inRegion = rows.filter((r) => r.region === region)
+      return { region, rows: inRegion, subtotal: { ...totalRow(inRegion), branchId: `subtotal-${region}`, branch: `${region} subtotal`, region } }
+    })
+    .filter((g) => g.rows.length > 0)
+}
