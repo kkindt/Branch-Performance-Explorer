@@ -20,10 +20,10 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 - **Filters:** branch search, date range, region and product category. Selections apply to every number on the page.
 - **KPIs, trend and leaders:** headline totals with the change against the previous period, a monthly line chart by region, and the top branches as bars.
-- **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. **Group by region** adds a heading and a subtotal for each region (in the table and the CSV) and shows every row, so a group is never split across pages. The branch name stays in view when the table scrolls sideways on a phone.
+- **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. **Group by region** adds a heading and a subtotal for each region (in the table and the CSV) and shows every row, so a group is never split across pages. **Flag rows** (Analyst and Admin) marks branches that match a rule such as "On-time delivery below 90%" with a flag icon and the word Flagged, not only a tint, and says how many matched. The branch name stays in view when the table scrolls sideways on a phone.
 - **Branch drill-down:** select a branch name in the table to see its product category mix and month-by-month figures, with the same filters, role and permissions. Focus moves to the detail and back to the table when you close it (Escape works too), and the open branch is part of the link.
-- **Shareable links:** filters, sort, columns, page, rows per page, grouping and the open branch live in the URL, so a reload keeps your place and a link opens the same report.
-- **Saved views:** name a combination of filters, sort, columns, rows per page and grouping. The applied view is marked, shows when you've changed it, and can be updated, reverted, renamed or set to open by default (stored in the browser).
+- **Shareable links:** filters, sort, columns, page, rows per page, grouping, the flag rule and the open branch live in the URL, so a reload keeps your place and a link opens the same report.
+- **Saved views:** name a combination of filters, sort, columns, rows per page, grouping and the flag rule. The applied view is marked, shows when you've changed it, and can be updated, reverted, renamed or set to open by default (stored in the browser).
 - **Roles:** switch between Viewer, Regional, Analyst and Admin to see permissions change what is visible and allowed.
 - **Data with a story:** demand peaks every summer, a new branch opens in September 2024, and a new flavor launches in March 2025. The two events are marked on the trend chart.
 
@@ -40,6 +40,8 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 **KPIs compare like with like.** Each KPI shows its change against the same number of months just before the range, with the same filters and role scope, in words as well as an arrow ("Up 4.2% on previous 12 months"). Rates change in percentage points, not percent. When the data doesn't reach back a full period, the comparison is left out rather than shown against a partial one.
 
 **Subtotals re-weight, too.** Grouping by region reuses the same total function per region, so each subtotal's on-time and return rates are weighted by units, not an average of the branch percentages. Each region is its own `<tbody>` with a `scope="rowgroup"` heading, so screen readers announce which group a row belongs to.
+
+**A link can't reveal what a role can't see.** A flag rule on revenue is ignored for a Viewer, so a shared link can't show which branches pass a revenue threshold. Roles without the flag grant see the result of a rule in a link, but can't change it.
 
 **One seam for data.** The UI only knows about `DataSource` in `src/data/source.ts`. Swapping the placeholder for a REST endpoint, a CSV import or a database view means returning `Row[]` from one function. Everything downstream (filtering, aggregation, charts) is pure functions in `src/lib/query.ts`.
 

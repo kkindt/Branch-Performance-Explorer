@@ -22,6 +22,8 @@ interface Props {
   onOpenBranch?(branchId: string): void
   /** When set, rows render as one body per region with a subtotal, and pagination is off. */
   groups?: readonly RegionGroup[] | null
+  /** Rows the highlight rule flags; marked with an icon and text, not only color. */
+  isFlagged?(row: BranchRow): boolean
 }
 
 export function ReportTable({
@@ -41,9 +43,10 @@ export function ReportTable({
   onPageSize,
   onOpenBranch,
   groups = null,
+  isFlagged = () => false,
 }: Props) {
   const branchRowEl = (row: BranchRow) => (
-    <tr key={row.branchId}>
+    <tr key={row.branchId} className={isFlagged(row) ? 'flagged' : undefined}>
       {columns.map((c) =>
         c.key === 'branch' ? (
           <th key={c.key} scope="row">
@@ -58,6 +61,11 @@ export function ReportTable({
               </button>
             ) : (
               c.render(row)
+            )}
+            {isFlagged(row) && (
+              <span className="flag">
+                <span aria-hidden="true">⚑ </span>Flagged
+              </span>
             )}
           </th>
         ) : (

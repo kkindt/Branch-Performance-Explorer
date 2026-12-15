@@ -1000,3 +1000,37 @@ button[aria-pressed='true'].btn-quiet {
   background: var(--accent-wash);
   border-color: var(--ink);
 }
+
+/* Highlight rules: flagged rows carry an icon and the word "Flagged", not only a tint */
+.highlight-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.highlight-form input {
+  width: 7em;
+}
+
+.highlight-status {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+tr.flagged,
+tr.flagged th {
+  background: var(--accent-wash);
+}
+
+.flag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--ink-2);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}

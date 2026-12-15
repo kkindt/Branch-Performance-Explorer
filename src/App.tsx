@@ -6,6 +6,8 @@ import { KpiRow, type Kpi } from './components/KpiRow.tsx'
 import { RegionLineChart } from './components/RegionLineChart.tsx'
 import { ReportTable } from './components/ReportTable.tsx'
 import { BranchDetail } from './components/BranchDetail.tsx'
+import { HighlightControl } from './components/HighlightControl.tsx'
+import { RULE_METRICS, matchesRule } from './lib/highlight.ts'
 import { RoleSwitcher } from './components/RoleSwitcher.tsx'
 import { SavedViews } from './components/SavedViews.tsx'
 import { dataSource, getRows } from './data/source.ts'
@@ -83,7 +85,7 @@ function Explorer() {
   const [report, setReport] = useState<ReportState>(initial.report)
   const [activeViewId, setActiveViewId] = useState<string | null>(initial.viewId)
   const [role, setRole] = useState<Role>('analyst')
-  const { filters, sortKey, sortDir, hidden, metric, page, pageSize, groupBy } = report
+  const { filters, sortKey, sortDir, hidden, metric, page, pageSize, groupBy, highlight } = report
 
   /** Every change goes through here, so the URL always matches the report on screen. */
   function update(patch: Partial<ReportState>) {
@@ -196,6 +198,12 @@ function Explorer() {
     () => (detailRow === undefined ? null : branchDetail(filtered, detailRow.branchId)),
     [filtered, detailRow],
   )
+
+  // A rule on revenue is ignored for roles that can't see revenue, so a link can't reveal it.
+  const ruleMetrics = RULE_METRICS.filter((m) => m !== 'revenue' || canSeeRevenue)
+  const activeRule = highlight !== null && ruleMetrics.includes(highlight.metric) ? highlight : null
+  const isFlagged = (row: BranchRow) => activeRule !== null && matchesRule(row, activeRule)
+  const flaggedCount = activeRule === null ? 0 : sorted.filter(isFlagged).length
 
   const kpis: Kpi[] = [
     ...(canSeeRevenue
@@ -399,6 +407,15 @@ function Explorer() {
                   )}
                 </div>
               </div>
+              {(can(role, 'flag-rows') || activeRule !== null) && (
+                <HighlightControl
+                  rule={activeRule}
+                  metrics={ruleMetrics}
+                  flaggedCount={flaggedCount}
+                  readOnly={!can(role, 'flag-rows')}
+                  onChange={(rule) => update({ highlight: rule })}
+                />
+              )}
               <ReportTable
                 caption={`Branch performance from ${monthLabel(filters.from, 'long')} to ${monthLabel(filters.to, 'long')}, sorted by ${columns.find((c) => c.key === activeSortKey)?.label ?? 'branch'}, ${activeSortDir === 'asc' ? 'ascending' : 'descending'}.`}
                 columns={columns}
@@ -416,6 +433,7 @@ function Explorer() {
                 onPageSize={(size: PageSize) => update({ pageSize: size, page: 0 })}
                 onOpenBranch={(id) => update({ branch: id })}
                 groups={groups}
+                isFlagged={isFlagged}
               />
             </section>
 
