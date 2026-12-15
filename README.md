@@ -18,14 +18,16 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 ## What it shows
 
-- **Filters:** branch search, date range, region and product category. Selections apply to every number on the page.
-- **KPIs, trend and leaders:** headline totals with the change against the previous period, a monthly line chart by region, and the top branches as bars.
+- **Filters:** branch search, date range, region and product category. Selections apply to every number on the page. On a phone, filters and saved views fold behind one button (which says how many filters are on), so the numbers come first.
+- **KPIs, trend and leaders:** headline totals with the change against the previous period, a monthly line chart by region, and the top branches as bars. On a phone the line chart switches to a narrower, taller layout so its text stays readable.
 - **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. **Group by region** adds a heading and a subtotal for each region (in the table and the CSV) and shows every row, so a group is never split across pages. **Flag rows** (Analyst and Admin) marks branches that match a rule such as "On-time delivery below 90%" with a flag icon and the word Flagged, not only a tint, and says how many matched. The branch name stays in view when the table scrolls sideways on a phone.
 - **Branch drill-down:** select a branch name in the table to see its monthly trend line (same chart, keyboard and tooltip as the main trend, colored by the branch's region), its product category mix and month-by-month figures, with the same filters, role and permissions. Focus moves to the detail and back to the table when you close it (Escape works too), and the open branch is part of the link.
 - **Shareable links:** filters, sort, columns, page, rows per page, grouping, the flag rule and the open branch live in the URL, so a reload keeps your place and a link opens the same report.
 - **Saved views:** name a combination of filters, sort, columns, rows per page, grouping and the flag rule. The applied view is marked, shows when you've changed it, and can be updated, reverted, renamed or set to open by default (stored in the browser).
+- **Print or save PDF:** prints the current view through the browser's print dialog, which also offers Save as PDF. Print styles drop the controls, switch to light colors, stack the charts on the first page and put the table after them, and add a line listing the filters and role in effect.
+- **Company events (Admin):** an Admin can mark events such as a promotion or a price change on the trend chart, by month, and remove them. Every role sees them. They're kept in the browser, like saved views.
 - **Roles:** switch between Viewer, Regional, Analyst and Admin to see permissions change what is visible and allowed.
-- **Data with a story:** demand peaks every summer, a new branch opens in September 2024, and a new flavor launches in March 2025. The two events are marked on the trend chart.
+- **Data with a story:** demand peaks every summer, a new branch opens in September 2024, and a new flavor launches in March 2025. The two events are marked on the trend chart, next to any company events an Admin adds.
 
 ## Design decisions worth talking about
 
@@ -42,6 +44,10 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 **Subtotals re-weight, too.** Grouping by region reuses the same total function per region, so each subtotal's on-time and return rates are weighted by units, not an average of the branch percentages. Each region is its own `<tbody>` with a `scope="rowgroup"` heading, so screen readers announce which group a row belongs to.
 
 **A link can't reveal what a role can't see.** A flag rule on revenue is ignored for a Viewer, so a shared link can't show which branches pass a revenue threshold. Roles without the flag grant see the result of a rule in a link, but can't change it.
+
+**Printing without a PDF library.** The print button calls `window.print()` and a `@media print` block does the layout, so the PDF keeps vector charts and selectable text, and the stack stays small. The page prints what's on screen, including the current page of the table, and a print-only summary line records the filters and role so the paper copy explains itself.
+
+**Annotations are a permission, too.** Adding chart events is its own grant (`annotate-chart`, Admin only), checked the same way as saving or exporting. Event logic (validation, duplicates, storage parsing) is pure and unit tested in `src/lib/annotations.ts`; a hand-edited store with bad entries is filtered rather than breaking the chart.
 
 **Loading and errors are real states.** Data comes through a mock REST call (`src/data/mockApi.ts`) that waits like a network request and returns rows through a JSON round-trip. Add `?demo=slow` to the URL to see the loading state, or `?demo=error` to see the error state with a Try again button (an error boundary that clears the failed request).
 
@@ -88,7 +94,7 @@ src/
   data/        row type, seeded generator, DataSource seam
   lib/         query (filter, aggregate, sort), report state and URL, columns, permissions,
                formats, CSV, saved views
-  hooks/       saved views state
+  hooks/       saved views, company events, media query
   components/  filters, KPIs, charts, table, role switcher, column picker, saved views
   App.tsx      state and layout
 ```
@@ -96,3 +102,4 @@ src/
 ## Ideas for next steps
 
 - Add Interactive Grid-style inline editing for a role that can annotate branches.
+- Store company events on a server so they're shared between people, not kept per browser.
