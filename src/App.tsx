@@ -24,6 +24,7 @@ import {
   filterRows,
   monthlyByRegion,
   monthsInRange,
+  resolveSort,
   sortBranchRows,
   totalRow,
   type ColumnKey,
@@ -87,10 +88,11 @@ function Explorer() {
   const columns = allowedColumns.filter((c) => !hidden.includes(c.key))
 
   // If the sorted column disappears (role change or hidden), fall back rather than sort by something unseen.
-  const sortIsVisible = columns.some((c) => c.key === sortKey)
-  const fallbackKey: ColumnKey = columns.some((c) => c.key === 'units') ? 'units' : 'branch'
-  const activeSortKey = sortIsVisible ? sortKey : fallbackKey
-  const activeSortDir: SortDir = sortIsVisible ? sortDir : fallbackKey === 'units' ? 'desc' : 'asc'
+  const { key: activeSortKey, dir: activeSortDir } = resolveSort(
+    columns.map((c) => c.key),
+    sortKey,
+    sortDir,
+  )
 
   const sorted = useMemo(
     () => sortBranchRows(branchRows, activeSortKey, activeSortDir),
