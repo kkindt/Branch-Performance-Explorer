@@ -48,6 +48,7 @@ describe('parseReportState', () => {
       sortDir: 'asc',
       hidden: ['region', 'revenuePerUnit'],
       pageSize: 'all',
+      groupBy: 'region',
       metric: 'units',
       page: 1,
       branch: 'b3',
@@ -97,5 +98,18 @@ describe('branch drill-down in the URL', () => {
     expect(query).toContain('branch=b7')
     expect(parseReportState(query, months).branch).toBe('b7')
     expect(serializeReportState(defaultReportState(months), months)).not.toContain('branch')
+  })
+})
+
+describe('group by region', () => {
+  const months = ['2025-01', '2025-02']
+
+  it('is off by default, written as group=region, and part of a view', () => {
+    const d = defaultReportState(months)
+    expect(d.groupBy).toBe('none')
+    const grouped = { ...d, groupBy: 'region' as const }
+    expect(serializeReportState(grouped, months)).toBe('?group=region')
+    expect(parseReportState('?group=nonsense', months).groupBy).toBe('none')
+    expect(sameView(viewStateOf(d), viewStateOf(grouped))).toBe(false)
   })
 })

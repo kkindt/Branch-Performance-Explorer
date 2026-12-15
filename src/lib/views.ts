@@ -1,5 +1,5 @@
 import type { ColumnKey, Filters, SortDir } from './query.ts'
-import { PAGE_SIZES, type PageSize, type ViewState } from './reportState.ts'
+import { PAGE_SIZES, type GroupBy, type PageSize, type ViewState } from './reportState.ts'
 
 export interface SavedView {
   id: string
@@ -10,6 +10,8 @@ export interface SavedView {
   hiddenColumns: ColumnKey[]
   /** Added after the first release, so older saved views may not have it. */
   pageSize?: PageSize
+  /** Added later still; missing means not grouped. */
+  groupBy?: GroupBy
 }
 
 const STORAGE_KEY = 'report-explorer:views:v1'
@@ -34,6 +36,7 @@ export function viewStateOfSaved(view: SavedView): ViewState {
     sortDir: view.sortDir,
     hidden: view.hiddenColumns,
     pageSize: PAGE_SIZES.find((s) => s === view.pageSize) ?? 8,
+    groupBy: view.groupBy === 'region' ? 'region' : 'none',
   }
 }
 
@@ -46,6 +49,7 @@ export function toSavedView(id: string, name: string, state: ViewState): SavedVi
     sortDir: state.sortDir,
     hiddenColumns: state.hidden,
     pageSize: state.pageSize,
+    groupBy: state.groupBy,
   }
 }
 
