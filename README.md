@@ -43,6 +43,8 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 **A link can't reveal what a role can't see.** A flag rule on revenue is ignored for a Viewer, so a shared link can't show which branches pass a revenue threshold. Roles without the flag grant see the result of a rule in a link, but can't change it.
 
+**Loading and errors are real states.** Data comes through a mock REST call (`src/data/mockApi.ts`) that waits like a network request and returns rows through a JSON round-trip. Add `?demo=slow` to the URL to see the loading state, or `?demo=error` to see the error state with a Try again button (an error boundary that clears the failed request).
+
 **One seam for data.** The UI only knows about `DataSource` in `src/data/source.ts`. Swapping the placeholder for a REST endpoint, a CSV import or a database view means returning `Row[]` from one function. Everything downstream (filtering, aggregation, charts) is pure functions in `src/lib/query.ts`.
 
 **Rates are weighted, not averaged.** On-time and return rates are weighted by units, so a busy month counts for more than a quiet one, and the totals row re-weights instead of averaging branch percentages.
@@ -94,4 +96,3 @@ src/
 ## Ideas for next steps
 
 - Add Interactive Grid-style inline editing for a role that can annotate branches.
-- Replace the generator with a small mock REST API to show loading and error states.

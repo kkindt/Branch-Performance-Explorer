@@ -1,4 +1,5 @@
-import { DATA_EVENTS, generateRows } from './generate.ts'
+import { DATA_EVENTS } from './generate.ts'
+import { fetchRows, mockModeFrom } from './mockApi.ts'
 import type { DataEvent, Row } from './types.ts'
 
 /**
@@ -18,7 +19,8 @@ export const dataSource: DataSource = {
   name: 'Placeholder branch data',
   isSynthetic: true,
   events: DATA_EVENTS,
-  loadRows: async () => generateRows(),
+  // A mock REST call, so the page has real loading and error states (see mockApi.ts).
+  loadRows: () => fetchRows(mockModeFrom(globalThis.location?.search ?? '')),
 }
 
 let cached: Promise<Row[]> | undefined
@@ -27,4 +29,9 @@ let cached: Promise<Row[]> | undefined
 export function getRows(): Promise<Row[]> {
   cached ??= dataSource.loadRows()
   return cached
+}
+
+/** Forget a failed load so the next render asks again. */
+export function retryRows(): void {
+  cached = undefined
 }

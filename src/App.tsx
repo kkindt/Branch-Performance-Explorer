@@ -10,7 +10,8 @@ import { HighlightControl } from './components/HighlightControl.tsx'
 import { RULE_METRICS, matchesRule } from './lib/highlight.ts'
 import { RoleSwitcher } from './components/RoleSwitcher.tsx'
 import { SavedViews } from './components/SavedViews.tsx'
-import { dataSource, getRows } from './data/source.ts'
+import { dataSource, getRows, retryRows } from './data/source.ts'
+import { LoadErrorBoundary } from './components/LoadErrorBoundary.tsx'
 import { useSavedViews } from './hooks/useSavedViews.ts'
 import { COLUMNS } from './lib/columns.ts'
 import { downloadCsv, toCsv } from './lib/csv.ts'
@@ -55,15 +56,17 @@ function newId(): string {
 
 export default function App() {
   return (
-    <Suspense
-      fallback={
-        <p className="loading" role="status">
-          Loading report data…
-        </p>
-      }
-    >
-      <Explorer />
-    </Suspense>
+    <LoadErrorBoundary onRetry={retryRows}>
+      <Suspense
+        fallback={
+          <p className="loading" role="status">
+            Loading report data…
+          </p>
+        }
+      >
+        <Explorer />
+      </Suspense>
+    </LoadErrorBoundary>
   )
 }
 

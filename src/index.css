@@ -112,6 +112,18 @@ ul {
   color: var(--ink-2);
 }
 
+.load-error {
+  max-width: 36rem;
+  margin: 48px auto;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.load-error p {
+  margin: 8px 0 16px;
+  color: var(--ink-2);
+}
+
 /* Layout */
 .shell {
   max-width: 1200px;
