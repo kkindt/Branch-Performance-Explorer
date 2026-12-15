@@ -7,10 +7,10 @@ interface Props {
 }
 
 const W = 520
-const ROW = 30
-const LABEL_W = 112
-const VALUE_W = 64
-const BAR_H = 14
+const ROW = 40
+const LABEL_W = 150
+const VALUE_W = 72
+const BAR_H = 18
 const RADIUS = 4
 const PLOT_W = W - LABEL_W - VALUE_W
 

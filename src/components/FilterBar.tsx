@@ -1,11 +1,13 @@
 import { useId } from 'react'
-import { CATEGORIES, REGIONS } from '../data/types.ts'
+import { CATEGORIES, type Region } from '../data/types.ts'
 import { monthLabel } from '../lib/format.ts'
 import type { Filters } from '../lib/query.ts'
 
 interface Props {
   filters: Filters
   months: readonly string[]
+  /** Regions the current role may see. */
+  regionOptions: readonly Region[]
   onChange(next: Filters): void
   onReset(): void
 }
@@ -14,7 +16,7 @@ function toggle<T extends string>(list: readonly T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
 }
 
-export function FilterBar({ filters, months, onChange, onReset }: Props) {
+export function FilterBar({ filters, months, regionOptions, onChange, onReset }: Props) {
   const searchId = useId()
   const fromId = useId()
   const toId = useId()
@@ -38,45 +40,47 @@ export function FilterBar({ filters, months, onChange, onReset }: Props) {
         />
       </div>
 
-      <div className="field">
-        <label htmlFor={fromId}>From</label>
-        <select
-          id={fromId}
-          value={filters.from}
-          onChange={(e) => {
-            const from = e.target.value
-            onChange({ ...filters, from, to: from > filters.to ? from : filters.to })
-          }}
-        >
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {monthLabel(m, 'long')}
-            </option>
-          ))}
-        </select>
-      </div>
+      <div className="date-range">
+        <div className="field">
+          <label htmlFor={fromId}>From</label>
+          <select
+            id={fromId}
+            value={filters.from}
+            onChange={(e) => {
+              const from = e.target.value
+              onChange({ ...filters, from, to: from > filters.to ? from : filters.to })
+            }}
+          >
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {monthLabel(m, 'long')}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <div className="field">
-        <label htmlFor={toId}>To</label>
-        <select
-          id={toId}
-          value={filters.to}
-          onChange={(e) => {
-            const to = e.target.value
-            onChange({ ...filters, to, from: to < filters.from ? to : filters.from })
-          }}
-        >
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {monthLabel(m, 'long')}
-            </option>
-          ))}
-        </select>
+        <div className="field">
+          <label htmlFor={toId}>To</label>
+          <select
+            id={toId}
+            value={filters.to}
+            onChange={(e) => {
+              const to = e.target.value
+              onChange({ ...filters, to, from: to < filters.from ? to : filters.from })
+            }}
+          >
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {monthLabel(m, 'long')}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <fieldset className="chips">
         <legend>Region</legend>
-        {REGIONS.map((region) => (
+        {regionOptions.map((region) => (
           <label key={region} className="chip">
             <input
               type="checkbox"

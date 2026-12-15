@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { REGIONS, type Region } from '../data/types.ts'
+import { REGIONS, type DataEvent, type Region } from '../data/types.ts'
 import {
   formatCompact,
   formatCurrency,
@@ -13,11 +13,13 @@ interface Props {
   months: readonly string[]
   series: readonly RegionSeries[]
   metric: Metric
+  /** Events already filtered to the ones relevant to what's in view. */
+  events?: readonly DataEvent[]
 }
 
 const W = 720
 const H = 300
-const M = { top: 12, right: 16, bottom: 28, left: 52 }
+const M = { top: 12, right: 16, bottom: 36, left: 52 }
 const PLOT_W = W - M.left - M.right
 const PLOT_H = H - M.top - M.bottom
 
@@ -34,7 +36,7 @@ function niceScale(max: number): { step: number; top: number } {
   return { step, top: step * 4 }
 }
 
-export function RegionLineChart({ months, series, metric }: Props) {
+export function RegionLineChart({ months, series, metric, events = [] }: Props) {
   const descriptionId = useId()
   const [active, setActive] = useState<number | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -49,9 +51,15 @@ export function RegionLineChart({ months, series, metric }: Props) {
   const labelEvery = Math.max(1, Math.ceil(n / 6))
   const ticks = [0, 1, 2, 3, 4].map((k) => k * step)
 
+  const markers = events
+    .map((e) => ({ ...e, index: months.indexOf(e.month) }))
+    .filter((e) => e.index >= 0)
+  const eventsAt = (i: number) => markers.filter((e) => e.index === i).map((e) => e.label)
+
   function describe(i: number): string {
     const parts = series.map((s) => `${s.region} ${formatValue(s.values[i])}`)
-    return `${monthLabel(months[i], 'long')}: ${parts.join(', ')}`
+    const notes = eventsAt(i)
+    return `${monthLabel(months[i], 'long')}: ${parts.join(', ')}${notes.length ? `. ${notes.join('. ')}.` : ''}`
   }
 
   function onPointerMove(e: PointerEvent<HTMLDivElement>) {
@@ -117,11 +125,29 @@ export function RegionLineChart({ months, series, metric }: Props) {
 
           {months.map((m, i) =>
             i % labelEvery === 0 ? (
-              <text key={m} x={x(i)} y={H - 8} textAnchor="middle">
+              // Sits low enough to clear the zero tick label, even with the larger phone text.
+              <text key={m} x={x(i)} y={H - 2} textAnchor="middle">
                 {monthLabel(m)}
               </text>
             ) : null,
           )}
+
+          {markers.map((e, k) => {
+            const right = x(e.index) / W > 0.75
+            return (
+              <g key={`${e.month}-${e.label}`} className="event-marker">
+                <line x1={x(e.index)} x2={x(e.index)} y1={M.top} y2={M.top + PLOT_H} />
+                <text
+                  x={x(e.index) + (right ? -6 : 6)}
+                  y={M.top}
+                  dy={`${0.9 + k * 1.3}em`}
+                  textAnchor={right ? 'end' : 'start'}
+                >
+                  {e.label}
+                </text>
+              </g>
+            )
+          })}
 
           {series.map((s) => (
             <path
@@ -157,6 +183,11 @@ export function RegionLineChart({ months, series, metric }: Props) {
             style={{ left: `${(x(active) / W) * 100}%` }}
           >
             <p className="tooltip-title">{monthLabel(months[active], 'long')}</p>
+            {eventsAt(active).map((label) => (
+              <p key={label} className="tooltip-event">
+                {label}
+              </p>
+            ))}
             <ul>
               {series.map((s) => (
                 <li key={s.region}>
@@ -173,6 +204,8 @@ export function RegionLineChart({ months, series, metric }: Props) {
       <p id={descriptionId} className="sr-only">
         Line chart of monthly {metric} for each selected region. Use the left and right arrow keys
         to read one month at a time. The branch table below holds the same totals.
+        {markers.length > 0 &&
+          ` Marked events: ${markers.map((e) => `${e.label}, ${monthLabel(e.month, 'long')}`).join('; ')}.`}
       </p>
       <p className="sr-only" aria-live="polite">
         {announcement}

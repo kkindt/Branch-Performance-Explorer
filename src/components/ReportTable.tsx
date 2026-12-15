@@ -1,5 +1,7 @@
+import { useId } from 'react'
 import type { Column } from '../lib/columns.ts'
 import type { BranchRow, ColumnKey, SortDir } from '../lib/query.ts'
+import { PAGE_SIZES, type PageSize } from '../lib/reportState.ts'
 
 interface Props {
   caption: string
@@ -12,9 +14,10 @@ interface Props {
   onSort(key: ColumnKey): void
   page: number
   pageCount: number
-  pageSize: number
+  pageSize: PageSize
   rowCount: number
   onPage(page: number): void
+  onPageSize(size: PageSize): void
 }
 
 export function ReportTable({
@@ -31,9 +34,12 @@ export function ReportTable({
   pageSize,
   rowCount,
   onPage,
+  onPageSize,
 }: Props) {
-  const first = rowCount === 0 ? 0 : page * pageSize + 1
-  const last = Math.min(rowCount, (page + 1) * pageSize)
+  const sizeId = useId()
+  const perPage = pageSize === 'all' ? Math.max(1, rowCount) : pageSize
+  const first = rowCount === 0 ? 0 : page * perPage + 1
+  const last = Math.min(rowCount, (page + 1) * perPage)
 
   return (
     <>
@@ -104,22 +110,41 @@ export function ReportTable({
           Showing {first}–{last} of {rowCount} branches
         </p>
         <div className="pager-buttons">
-          <button
-            type="button"
-            className="btn-quiet"
-            disabled={page === 0}
-            onClick={() => onPage(page - 1)}
+          <label htmlFor={sizeId}>Rows per page</label>
+          <select
+            id={sizeId}
+            value={String(pageSize)}
+            onChange={(e) => {
+              const next = PAGE_SIZES.find((s) => String(s) === e.target.value)
+              if (next !== undefined) onPageSize(next)
+            }}
           >
-            Previous
-          </button>
-          <button
-            type="button"
-            className="btn-quiet"
-            disabled={page >= pageCount - 1}
-            onClick={() => onPage(page + 1)}
-          >
-            Next
-          </button>
+            {PAGE_SIZES.map((s) => (
+              <option key={s} value={String(s)}>
+                {s === 'all' ? 'All' : s}
+              </option>
+            ))}
+          </select>
+          {pageCount > 1 && (
+            <>
+              <button
+                type="button"
+                className="btn-quiet"
+                disabled={page === 0}
+                onClick={() => onPage(page - 1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="btn-quiet"
+                disabled={page >= pageCount - 1}
+                onClick={() => onPage(page + 1)}
+              >
+                Next
+              </button>
+            </>
+          )}
         </div>
       </nav>
     </>

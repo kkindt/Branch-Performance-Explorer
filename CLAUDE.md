@@ -23,9 +23,10 @@ Keep changes small. Run build, lint and tests after each change; all must stay c
 
 ## Architecture (where things go)
 - `src/data/` row type, seeded generator, `DataSource` seam (the only place data enters).
-- `src/lib/` pure functions: query (filter, aggregate, sort, series), columns, permissions, formats, CSV, saved views.
+- `src/lib/` pure functions: query (filter, aggregate, sort, series), report state and URL (`reportState.ts`), columns, permissions, formats, CSV, saved views.
 - `src/hooks/`, `src/components/`, `src/App.tsx` (state and layout).
-- Permissions live in `src/lib/permissions.ts`; a role is a list of grants.
+- Permissions live in `src/lib/permissions.ts`; a role is a list of grants plus a region scope (row-level).
+- Report state changes go through `update()` in `App.tsx`, which also writes the URL. The role never goes in the URL.
 
 ## Design rules to keep
 - Permissions shape the data, not just the buttons (Viewer never sees revenue anywhere).
@@ -42,6 +43,8 @@ GitHub: `kkindt/Branch-Performance-Explorer` (app lives at the repo root). Deplo
 ## Session log
 Write to `claude/session-logs/YYYY-MM-DD.md` in the project files (create if missing). Write after every finished piece of work, every decision, and every task switch; don't wait for the session to end. Each entry has four headings: What was done, Decisions made, Open threads, Errors.
 
+## Data patterns (outlined by Kristopher)
+Summer bell curve for every product line; a new branch (Willow Creek, West) opens 2024-09 with no earlier rows; a new flavor launches in Novelty in 2025-03 with a spike then a lasting lift. Events are in `DATA_EVENTS` in `src/data/generate.ts` and drawn on the trend chart.
+
 ## Next steps
-1. Known gaps: bar chart text small on desktop; branch column not sticky on phones.
-2. Ideas: inline annotations for an editing role; mock REST API with loading and error states.
+1. Ideas: inline annotations for an editing role; mock REST API with loading and error states; branch drill-down; KPI change vs previous period.
