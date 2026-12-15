@@ -19,7 +19,7 @@ interface Props {
 
 const W = 720
 const H = 300
-const M = { top: 12, right: 16, bottom: 36, left: 52 }
+const M = { top: 12, right: 56, bottom: 36, left: 52 }
 const PLOT_W = W - M.left - M.right
 const PLOT_H = H - M.top - M.bottom
 
@@ -50,6 +50,20 @@ export function RegionLineChart({ months, series, metric, events = [] }: Props) 
   const formatValue = metric === 'revenue' ? formatCurrency : formatInt
   const labelEvery = Math.max(1, Math.ceil(n / 6))
   const ticks = [0, 1, 2, 3, 4].map((k) => k * step)
+
+  // Direct labels at the end of each line, nudged apart so they never overlap.
+  const LABEL_GAP = 13
+  const endLabels =
+    n === 0
+      ? []
+      : series
+          .map((s) => ({ region: s.region, y: y(s.values[n - 1]) }))
+          .sort((a, b) => a.y - b.y)
+  for (let i = 1; i < endLabels.length; i++) {
+    endLabels[i].y = Math.max(endLabels[i].y, endLabels[i - 1].y + LABEL_GAP)
+  }
+  const overflow = endLabels.length > 0 ? endLabels[endLabels.length - 1].y - (M.top + PLOT_H) : 0
+  if (overflow > 0) for (const l of endLabels) l.y -= overflow
 
   const markers = events
     .map((e) => ({ ...e, index: months.indexOf(e.month) }))
@@ -159,6 +173,14 @@ export function RegionLineChart({ months, series, metric, events = [] }: Props) 
                 .join(' ')}
             />
           ))}
+
+          <g className="line-labels" aria-hidden="true">
+            {endLabels.map((l) => (
+              <text key={l.region} x={x(n - 1) + 6} y={l.y} dy="0.32em">
+                {l.region}
+              </text>
+            ))}
+          </g>
 
           {active !== null && (
             <g>

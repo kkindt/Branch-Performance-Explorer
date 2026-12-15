@@ -9,6 +9,7 @@ export function RoleSwitcher({ role, onChange }: Props) {
   return (
     <fieldset className="role-switch">
       <legend>Viewing as</legend>
+      <p className="role-hint">Demo: try each role to see what it can do.</p>
       <div className="segmented">
         {ROLES.map((r) => (
           <label key={r}>
