@@ -15,6 +15,10 @@ interface Props {
   metric: Metric
   /** Events already filtered to the ones relevant to what's in view. */
   events?: readonly DataEvent[]
+  /** Accessible name of the chart. */
+  label?: string
+  /** Last sentence of the screen reader description: where the same numbers live as a table. */
+  tableNote?: string
 }
 
 const W = 720
@@ -22,6 +26,8 @@ const H = 300
 const M = { top: 12, right: 56, bottom: 36, left: 52 }
 const PLOT_W = W - M.left - M.right
 const PLOT_H = H - M.top - M.bottom
+
+const nameOf = (s: RegionSeries) => s.name ?? s.region
 
 /** A region keeps its color whatever else is filtered in or out. */
 const colorOf = (region: Region) => `var(--series-${REGIONS.indexOf(region) + 1})`
@@ -36,7 +42,14 @@ function niceScale(max: number): { step: number; top: number } {
   return { step, top: step * 4 }
 }
 
-export function RegionLineChart({ months, series, metric, events = [] }: Props) {
+export function RegionLineChart({
+  months,
+  series,
+  metric,
+  events = [],
+  label = 'Monthly trend by region',
+  tableNote = 'The branch table below holds the same totals.',
+}: Props) {
   const descriptionId = useId()
   const [active, setActive] = useState<number | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -53,11 +66,12 @@ export function RegionLineChart({ months, series, metric, events = [] }: Props) 
 
   // Direct labels at the end of each line, nudged apart so they never overlap.
   const LABEL_GAP = 13
+  // One line needs no direct label: the legend names it, and a branch name can outrun the margin.
   const endLabels =
-    n === 0
+    n === 0 || series.length < 2
       ? []
       : series
-          .map((s) => ({ region: s.region, y: y(s.values[n - 1]) }))
+          .map((s) => ({ region: s.region, name: nameOf(s), y: y(s.values[n - 1]) }))
           .sort((a, b) => a.y - b.y)
   for (let i = 1; i < endLabels.length; i++) {
     endLabels[i].y = Math.max(endLabels[i].y, endLabels[i - 1].y + LABEL_GAP)
@@ -71,7 +85,7 @@ export function RegionLineChart({ months, series, metric, events = [] }: Props) 
   const eventsAt = (i: number) => markers.filter((e) => e.index === i).map((e) => e.label)
 
   function describe(i: number): string {
-    const parts = series.map((s) => `${s.region} ${formatValue(s.values[i])}`)
+    const parts = series.map((s) => `${nameOf(s)} ${formatValue(s.values[i])}`)
     const notes = eventsAt(i)
     return `${monthLabel(months[i], 'long')}: ${parts.join(', ')}${notes.length ? `. ${notes.join('. ')}.` : ''}`
   }
@@ -110,7 +124,7 @@ export function RegionLineChart({ months, series, metric, events = [] }: Props) 
         className="chart-frame"
         tabIndex={0}
         role="group"
-        aria-label="Monthly trend by region"
+        aria-label={label}
         aria-describedby={descriptionId}
         onPointerMove={onPointerMove}
         onPointerLeave={() => setActive(null)}
@@ -177,14 +191,20 @@ export function RegionLineChart({ months, series, metric, events = [] }: Props) 
           <g className="line-labels" aria-hidden="true">
             {endLabels.map((l) => (
               <text key={l.region} x={x(n - 1) + 6} y={l.y} dy="0.32em">
-                {l.region}
+                {l.name}
               </text>
             ))}
           </g>
 
           {active !== null && (
             <g>
-              <line x1={x(active)} x2={x(active)} y1={M.top} y2={M.top + PLOT_H} className="axis-line" />
+              <line
+                x1={x(active)}
+                x2={x(active)}
+                y1={M.top}
+                y2={M.top + PLOT_H}
+                className="axis-line"
+              />
               {series.map((s) => (
                 <circle
                   key={s.region}
@@ -214,7 +234,7 @@ export function RegionLineChart({ months, series, metric, events = [] }: Props) 
               {series.map((s) => (
                 <li key={s.region}>
                   <span className="swatch" style={{ background: colorOf(s.region) }} />
-                  <span>{s.region}</span>
+                  <span>{nameOf(s)}</span>
                   <span className="tooltip-value">{formatValue(s.values[active])}</span>
                 </li>
               ))}
@@ -224,8 +244,9 @@ export function RegionLineChart({ months, series, metric, events = [] }: Props) 
       </div>
 
       <p id={descriptionId} className="sr-only">
-        Line chart of monthly {metric} for each selected region. Use the left and right arrow keys
-        to read one month at a time. The branch table below holds the same totals.
+        Line chart of monthly {metric}
+        {series.length === 1 ? ` for ${nameOf(series[0])}` : ' for each selected region'}. Use the
+        left and right arrow keys to read one month at a time. {tableNote}
         {markers.length > 0 &&
           ` Marked events: ${markers.map((e) => `${e.label}, ${monthLabel(e.month, 'long')}`).join('; ')}.`}
       </p>
@@ -237,7 +258,7 @@ export function RegionLineChart({ months, series, metric, events = [] }: Props) 
         {series.map((s) => (
           <li key={s.region}>
             <span className="swatch" style={{ background: colorOf(s.region) }} />
-            {s.region}
+            {nameOf(s)}
           </li>
         ))}
       </ul>

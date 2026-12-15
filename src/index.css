@@ -980,6 +980,12 @@ th.num .sort {
   cursor: pointer;
 }
 
+/* Drill-down trend: same chart styles, a little shorter on wide screens */
+.detail-chart {
+  max-width: 720px;
+  margin-bottom: 16px;
+}
+
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));

@@ -1,18 +1,30 @@
 import { useEffect, useRef } from 'react'
 import { formatCurrency, formatInt, formatPercent, monthLabel } from '../lib/format.ts'
-import type { BranchSlice } from '../lib/query.ts'
+import type { Region } from '../data/types.ts'
+import type { BranchSlice, Metric } from '../lib/query.ts'
+import { RegionLineChart } from './RegionLineChart.tsx'
 
 interface Props {
   branch: string
-  region: string
+  region: Region
   months: readonly BranchSlice[]
   categories: readonly BranchSlice[]
   showRevenue: boolean
+  /** The report's chart metric (already units-only for roles without revenue). */
+  metric: Metric
   onClose(): void
 }
 
-/** Drill-down for one branch: category mix and month by month, as tables. */
-export function BranchDetail({ branch, region, months, categories, showRevenue, onClose }: Props) {
+/** Drill-down for one branch: a monthly trend line, then category mix and month by month, as tables. */
+export function BranchDetail({
+  branch,
+  region,
+  months,
+  categories,
+  showRevenue,
+  metric,
+  onClose,
+}: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   // Move focus to the panel when it opens or switches branch, so keyboard and screen reader users land on it.
   useEffect(() => {
@@ -38,16 +50,40 @@ export function BranchDetail({ branch, region, months, categories, showRevenue, 
       {months.length === 0 ? (
         <p>No rows for this branch in the selected range. Widen the dates or filters to see it.</p>
       ) : (
-        <div className="detail-grid">
-          <SliceTable caption="By product category" keyLabel="Category" slices={categories} showRevenue={showRevenue} />
-          <SliceTable
-            caption="Month by month"
-            keyLabel="Month"
-            slices={months}
-            showRevenue={showRevenue}
-            formatKey={(k) => monthLabel(k, 'long')}
-          />
-        </div>
+        <>
+          {months.length > 1 && (
+            <div className="detail-chart">
+              <RegionLineChart
+                months={months.map((m) => m.key)}
+                series={[
+                  {
+                    region,
+                    name: branch,
+                    values: months.map((m) => (metric === 'revenue' ? m.revenue : m.units)),
+                  },
+                ]}
+                metric={metric}
+                label={`Monthly ${metric} for ${branch}`}
+                tableNote="The month by month table below holds the same numbers."
+              />
+            </div>
+          )}
+          <div className="detail-grid">
+            <SliceTable
+              caption="By product category"
+              keyLabel="Category"
+              slices={categories}
+              showRevenue={showRevenue}
+            />
+            <SliceTable
+              caption="Month by month"
+              keyLabel="Month"
+              slices={months}
+              showRevenue={showRevenue}
+              formatKey={(k) => monthLabel(k, 'long')}
+            />
+          </div>
+        </>
       )}
     </section>
   )
@@ -73,10 +109,20 @@ function SliceTable({
         <thead>
           <tr>
             <th scope="col">{keyLabel}</th>
-            {showRevenue && <th scope="col" className="num">Revenue</th>}
-            <th scope="col" className="num">Units</th>
-            <th scope="col" className="num">On-time</th>
-            <th scope="col" className="num">Returns</th>
+            {showRevenue && (
+              <th scope="col" className="num">
+                Revenue
+              </th>
+            )}
+            <th scope="col" className="num">
+              Units
+            </th>
+            <th scope="col" className="num">
+              On-time
+            </th>
+            <th scope="col" className="num">
+              Returns
+            </th>
           </tr>
         </thead>
         <tbody>

@@ -447,6 +447,7 @@ function Explorer() {
                 months={detail.months}
                 categories={detail.categories}
                 showRevenue={canSeeRevenue}
+                metric={activeMetric}
                 onClose={() => {
                   update({ branch: null })
                   document.getElementById('table-heading')?.focus()
