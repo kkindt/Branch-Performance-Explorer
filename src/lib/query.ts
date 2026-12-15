@@ -170,3 +170,40 @@ export function monthlyByRegion(
   }
   return series
 }
+
+/**
+ * The same number of months immediately before [from, to], or null when the data
+ * doesn't reach back that far (a partial period would make the comparison misleading).
+ */
+export function previousPeriod(
+  allMonths: readonly string[],
+  from: string,
+  to: string,
+): { from: string; to: string; length: number } | null {
+  const start = allMonths.indexOf(from)
+  const end = allMonths.indexOf(to)
+  if (start < 0 || end < start) return null
+  const length = end - start + 1
+  const prevStart = start - length
+  if (prevStart < 0) return null
+  return { from: allMonths[prevStart], to: allMonths[start - 1], length }
+}
+
+/** Plain-words change against a previous value. Rates compare in percentage points. */
+export function describeChange(
+  current: number,
+  previous: number,
+  kind: 'amount' | 'rate',
+  periodLabel: string,
+): string | null {
+  if (kind === 'rate') {
+    const pts = (current - previous) * 100
+    const rounded = Math.round(pts * 10) / 10
+    if (rounded === 0) return `No change on ${periodLabel}`
+    return `${rounded > 0 ? 'Up' : 'Down'} ${Math.abs(rounded).toFixed(1)} pts on ${periodLabel}`
+  }
+  if (previous === 0) return null
+  const pct = Math.round(((current - previous) / previous) * 1000) / 10
+  if (pct === 0) return `No change on ${periodLabel}`
+  return `${pct > 0 ? 'Up' : 'Down'} ${Math.abs(pct).toFixed(1)}% on ${periodLabel}`
+}

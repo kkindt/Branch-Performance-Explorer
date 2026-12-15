@@ -226,6 +226,26 @@ h2[tabindex='-1']:focus {
   color: var(--ink-2);
 }
 
+.role-hint {
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.line-labels text {
+  /* Text stays in ink: the palette's yellow fails text contrast. Position ties a label to its line. */
+  fill: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  /* Too cramped on phones; the legend, tooltip and table still name every line. */
+  .line-labels {
+    display: none;
+  }
+}
+
 .role-note {
   margin-top: 6px;
   font-size: 0.85rem;
@@ -532,6 +552,14 @@ fieldset.chips {
   font-weight: 650;
   letter-spacing: -0.01em;
   line-height: 1.2;
+}
+
+.kpi dd.kpi-change {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-2);
 }
 
 @media (max-width: 640px) {

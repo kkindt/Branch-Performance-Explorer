@@ -23,6 +23,8 @@ import {
   filterRows,
   monthlyByRegion,
   monthsInRange,
+  previousPeriod,
+  describeChange,
   resolveSort,
   sortBranchRows,
   totalRow,
@@ -106,6 +108,19 @@ function Explorer() {
   const branchRows = useMemo(() => aggregateByBranch(filtered), [filtered])
   const total = useMemo(() => totalRow(branchRows), [branchRows])
 
+  // KPI comparison: same filters over the same number of months just before the range.
+  const prev = useMemo(() => previousPeriod(months, filters.from, filters.to), [months, filters.from, filters.to])
+  const prevTotal = useMemo(
+    () =>
+      prev === null
+        ? null
+        : totalRow(aggregateByBranch(filterRows(scopedRows, { ...activeFilters, from: prev.from, to: prev.to }))),
+    [scopedRows, activeFilters, prev],
+  )
+  const prevLabel = prev === null ? '' : prev.length === 1 ? 'previous month' : `previous ${prev.length} months`
+  const change = (key: 'revenue' | 'units' | 'onTimeRate' | 'returnRate', kind: 'amount' | 'rate') =>
+    prevTotal === null || prevTotal.units === 0 ? undefined : (describeChange(total[key], prevTotal[key], kind, prevLabel) ?? undefined)
+
   const allowedColumns = COLUMNS.filter((c) => c.requires === undefined || can(role, c.requires))
   const columns = allowedColumns.filter((c) => !hidden.includes(c.key))
 
@@ -149,10 +164,10 @@ function Explorer() {
     activeView !== null && !sameView(viewStateOfSaved(activeView), viewStateOf(report))
 
   const kpis: Kpi[] = [
-    ...(canSeeRevenue ? [{ label: 'Revenue', value: formatCurrencyCompact(total.revenue) }] : []),
-    { label: 'Units', value: formatCompact(total.units) },
-    { label: 'On-time delivery', value: formatPercent(total.onTimeRate) },
-    { label: 'Return rate', value: formatPercent(total.returnRate) },
+    ...(canSeeRevenue ? [{ label: 'Revenue', value: formatCurrencyCompact(total.revenue), change: change('revenue', 'amount') }] : []),
+    { label: 'Units', value: formatCompact(total.units), change: change('units', 'amount') },
+    { label: 'On-time delivery', value: formatPercent(total.onTimeRate), change: change('onTimeRate', 'rate') },
+    { label: 'Return rate', value: formatPercent(total.returnRate), change: change('returnRate', 'rate') },
     { label: 'Branches in view', value: String(branchRows.length) },
   ]
 

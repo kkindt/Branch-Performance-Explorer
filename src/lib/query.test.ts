@@ -5,6 +5,8 @@ import {
   filterRows,
   monthlyByRegion,
   monthsInRange,
+  previousPeriod,
+  describeChange,
   resolveSort,
   sortBranchRows,
   totalRow,
@@ -280,5 +282,39 @@ describe('monthlyByRegion', () => {
 
   it('returns empty series for an empty month range', () => {
     expect(monthlyByRegion(rows, [], ['North'], 'revenue')).toEqual([{ region: 'North', values: [] }])
+  })
+})
+
+describe('previousPeriod', () => {
+  const months = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05']
+
+  it('returns the same length of time just before the range', () => {
+    expect(previousPeriod(months, '2026-04', '2026-05')).toEqual({ from: '2026-02', to: '2026-03', length: 2 })
+  })
+
+  it('returns null when the data does not reach back far enough', () => {
+    expect(previousPeriod(months, '2026-02', '2026-04')).toBeNull()
+    expect(previousPeriod(months, '2026-01', '2026-01')).toBeNull()
+  })
+
+  it('returns null for an inverted or unknown range', () => {
+    expect(previousPeriod(months, '2026-04', '2026-03')).toBeNull()
+    expect(previousPeriod(months, '2027-01', '2027-02')).toBeNull()
+  })
+})
+
+describe('describeChange', () => {
+  it('describes amounts as a percent change', () => {
+    expect(describeChange(104.2, 100, 'amount', 'previous 12 months')).toBe('Up 4.2% on previous 12 months')
+    expect(describeChange(90, 100, 'amount', 'previous month')).toBe('Down 10.0% on previous month')
+  })
+
+  it('describes rates in percentage points, not percent', () => {
+    expect(describeChange(0.93, 0.92, 'rate', 'previous 3 months')).toBe('Up 1.0 pts on previous 3 months')
+    expect(describeChange(0.92, 0.92, 'rate', 'previous 3 months')).toBe('No change on previous 3 months')
+  })
+
+  it('gives no comparison when the previous amount is zero', () => {
+    expect(describeChange(5, 0, 'amount', 'previous month')).toBeNull()
   })
 })

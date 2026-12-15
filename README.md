@@ -1,5 +1,7 @@
 # Branch Performance Explorer
 
+[![CI](https://github.com/kkindt/Branch-Performance-Explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/kkindt/Branch-Performance-Explorer/actions/workflows/ci.yml)
+
 An interactive report for a multi-branch operation, built with React 19 and TypeScript. It is a modern take on the kind of Interactive Report I built in Oracle APEX against a production Oracle database: pick a date range, slice by region and category, see the trend and the leaders, and drill into every branch in a sortable table.
 
 **Live demo:** [branch-performance-explorer.netlify.app](https://branch-performance-explorer.netlify.app)
@@ -9,7 +11,7 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 ## What it shows
 
 - **Filters:** branch search, date range, region and product category. Selections apply to every number on the page.
-- **KPIs, trend and leaders:** headline totals, a monthly line chart by region, and the top branches as bars.
+- **KPIs, trend and leaders:** headline totals with the change against the previous period, a monthly line chart by region, and the top branches as bars.
 - **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. The branch name stays in view when the table scrolls sideways on a phone.
 - **Shareable links:** filters, sort, columns, page and rows per page live in the URL, so a reload keeps your place and a link opens the same report.
 - **Saved views:** name a combination of filters, sort, columns and rows per page. The applied view is marked, shows when you've changed it, and can be updated, reverted, renamed or set to open by default (stored in the browser).
@@ -26,6 +28,8 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 **Saved views behave like a product feature.** Whether the applied view has changed is derived by comparing it with what's on screen, not tracked with flags, so undoing a change by hand clears the "Changed" tag on its own. Names are checked for duplicates ignoring case and spacing. A link always wins over the default view, so a shared link opens what the sender saw.
 
+**KPIs compare like with like.** Each KPI shows its change against the same number of months just before the range, with the same filters and role scope, in words as well as an arrow ("Up 4.2% on previous 12 months"). Rates change in percentage points, not percent. When the data doesn't reach back a full period, the comparison is left out rather than shown against a partial one.
+
 **One seam for data.** The UI only knows about `DataSource` in `src/data/source.ts`. Swapping the placeholder for a REST endpoint, a CSV import or a database view means returning `Row[]` from one function. Everything downstream (filtering, aggregation, charts) is pure functions in `src/lib/query.ts`.
 
 **Rates are weighted, not averaged.** On-time and return rates are weighted by units, so a busy month counts for more than a quiet one, and the totals row re-weights instead of averaging branch percentages.
@@ -36,7 +40,7 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 **Synthetic data with deliberate patterns.** The generator gives every product line a summer bell curve (the Seasonal line swings hardest), opens a new branch in September 2024 with no rows before it and a three-month ramp-up, and launches a new flavor in the Novelty line in March 2025 with a launch-month spike that settles into a lasting lift. The new branch also exercises the "no data before this month" case. Both events are drawn as dashed markers on the trend chart, appear in the tooltip and keyboard readout, and are listed in the chart's text description. A marker only shows while its region or category is in view.
 
-**Charts are hand-built SVG.** No chart library, so every mark, scale and label is a deliberate choice. Lines are 2px, bars are rounded only at the data end, and a region keeps its color no matter which regions are filtered. The four series colors were checked with a color-vision-deficiency validator in both light and dark mode. Because three of the four light-mode colors are below 3:1 contrast on white, the charts also carry a legend, a hover and keyboard tooltip, and the full table as a text alternative.
+**Charts are hand-built SVG.** No chart library, so every mark, scale and label is a deliberate choice. Lines are 2px, bars are rounded only at the data end, and a region keeps its color no matter which regions are filtered. The four series colors were checked with a color-vision-deficiency validator in both light and dark mode. Because three of the four light-mode colors are below 3:1 contrast on white, the charts also carry a legend, a hover and keyboard tooltip, and the full table as a text alternative. On wider screens each line is also labelled at its right end (in ink, not the series color, so the text passes contrast); labels are nudged apart so they never overlap, and they're hidden on phones where the legend does the job.
 
 ## Accessibility
 
