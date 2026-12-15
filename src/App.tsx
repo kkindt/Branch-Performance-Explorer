@@ -77,8 +77,6 @@ function Explorer() {
   const [report, setReport] = useState<ReportState>(initial.report)
   const [activeViewId, setActiveViewId] = useState<string | null>(initial.viewId)
   const [role, setRole] = useState<Role>('analyst')
-  // Drill-down target. UI-only for now (not in the URL); see CLAUDE.md next steps.
-  const [detailId, setDetailId] = useState<string | null>(null)
   const { filters, sortKey, sortDir, hidden, metric, page, pageSize } = report
 
   /** Every change goes through here, so the URL always matches the report on screen. */
@@ -168,6 +166,7 @@ function Explorer() {
     activeView !== null && !sameView(viewStateOfSaved(activeView), viewStateOf(report))
 
   // Only show detail for a branch that's still in view (filters or role scope can remove it).
+  const detailId = report.branch
   const detailRow = detailId === null ? undefined : branchRows.find((b) => b.branchId === detailId)
   const detail = useMemo(
     () => (detailRow === undefined ? null : branchDetail(filtered, detailRow.branchId)),
@@ -349,7 +348,7 @@ function Explorer() {
                 rowCount={sorted.length}
                 onPage={(p) => update({ page: p })}
                 onPageSize={(size: PageSize) => update({ pageSize: size, page: 0 })}
-                onOpenBranch={setDetailId}
+                onOpenBranch={(id) => update({ branch: id })}
               />
             </section>
 
@@ -361,7 +360,7 @@ function Explorer() {
                 categories={detail.categories}
                 showRevenue={canSeeRevenue}
                 onClose={() => {
-                  setDetailId(null)
+                  update({ branch: null })
                   document.getElementById('table-heading')?.focus()
                 }}
               />

@@ -20,7 +20,13 @@ export function BranchDetail({ branch, region, months, categories, showRevenue, 
   }, [branch])
 
   return (
-    <section className="panel branch-detail" aria-labelledby="detail-heading">
+    <section
+      className="panel branch-detail"
+      aria-labelledby="detail-heading"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose()
+      }}
+    >
       <div className="panel-head">
         <h2 id="detail-heading" ref={headingRef} tabIndex={-1}>
           {branch} <span className="muted">({region})</span>

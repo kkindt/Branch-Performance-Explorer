@@ -28,6 +28,8 @@ export interface ReportState extends ViewState {
   metric: Metric
   /** Zero-based. */
   page: number
+  /** Branch id open in the drill-down, or null. Unknown ids are ignored by the page. */
+  branch: string | null
 }
 
 export function defaultReportState(months: readonly string[]): ReportState {
@@ -45,6 +47,7 @@ export function defaultReportState(months: readonly string[]): ReportState {
     pageSize: 8,
     metric: 'revenue',
     page: 0,
+    branch: null,
   }
 }
 
@@ -100,6 +103,7 @@ export function parseReportState(search: string, months: readonly string[]): Rep
     pageSize,
     metric: measure === 'units' || measure === 'revenue' ? measure : d.metric,
     page: Number.isInteger(page) && page > 1 ? page - 1 : 0,
+    branch: p.get('branch') || null,
   }
 }
 
@@ -128,6 +132,7 @@ export function serializeReportState(state: ReportState, months: readonly string
   if (state.pageSize !== d.pageSize) p.set('rows', String(state.pageSize))
   if (state.page > 0) p.set('page', String(state.page + 1))
   if (state.metric !== d.metric) p.set('measure', state.metric)
+  if (state.branch !== null) p.set('branch', state.branch)
 
   const query = p.toString()
   return query === '' ? '' : `?${query}`
