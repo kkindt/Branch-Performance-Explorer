@@ -92,6 +92,7 @@ function Explorer() {
   const [report, setReport] = useState<ReportState>(initial.report)
   const [activeViewId, setActiveViewId] = useState<string | null>(initial.viewId)
   const [role, setRole] = useState<Role>('analyst')
+  const [controlsOpen, setControlsOpen] = useState(false)
   // For the printed summary line; read once so rendering stays pure.
   const [openedOn] = useState(() => new Date().toLocaleDateString(undefined, { dateStyle: 'long' }))
   const { filters, sortKey, sortDir, hidden, metric, page, pageSize, groupBy, highlight } = report
@@ -288,6 +289,13 @@ function Explorer() {
   }
 
   const isEmpty = branchRows.length === 0
+  const defaults = defaultReportState(months).filters
+  const changedFilters = [
+    filters.search.trim() !== '',
+    filters.from !== defaults.from || filters.to !== defaults.to,
+    activeFilters.regions.length < scope.length,
+    filters.categories.length < defaults.categories.length,
+  ].filter(Boolean).length
   const measureLabel = activeMetric === 'revenue' ? 'revenue' : 'units'
 
   return (
@@ -321,7 +329,24 @@ function Explorer() {
           </p>
         )}
 
-        <div className="controls">
+        {/* On a phone the filters fold away so the numbers come first; on wider screens this button is hidden. */}
+        <button
+          type="button"
+          className="btn-quiet controls-toggle"
+          aria-expanded={controlsOpen}
+          aria-controls="report-controls"
+          onClick={() => setControlsOpen((o) => !o)}
+        >
+          {controlsOpen ? 'Hide filters and saved views' : 'Show filters and saved views'}
+          {changedFilters > 0 && (
+            <span className="muted">
+              {' '}
+              ({changedFilters} {changedFilters === 1 ? 'filter' : 'filters'} on)
+            </span>
+          )}
+        </button>
+
+        <div id="report-controls" className={`controls${controlsOpen ? ' open' : ''}`}>
           <FilterBar
             filters={filters}
             months={months}
