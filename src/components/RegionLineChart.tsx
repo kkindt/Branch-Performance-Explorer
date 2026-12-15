@@ -17,7 +17,7 @@ interface Props {
 
 const W = 720
 const H = 300
-const M = { top: 12, right: 16, bottom: 28, left: 52 }
+const M = { top: 12, right: 16, bottom: 36, left: 52 }
 const PLOT_W = W - M.left - M.right
 const PLOT_H = H - M.top - M.bottom
 
@@ -117,7 +117,8 @@ export function RegionLineChart({ months, series, metric }: Props) {
 
           {months.map((m, i) =>
             i % labelEvery === 0 ? (
-              <text key={m} x={x(i)} y={H - 8} textAnchor="middle">
+              // Sits low enough to clear the zero tick label, even with the larger phone text.
+              <text key={m} x={x(i)} y={H - 2} textAnchor="middle">
                 {monthLabel(m)}
               </text>
             ) : null,

@@ -20,7 +20,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 }
 
 export const ROLE_SUMMARY: Record<Role, string> = {
-  viewer: 'Sees delivery and unit metrics. Revenue is hidden and nothing can be saved or exported.',
+  viewer:
+    'Sees delivery and unit metrics. Revenue is hidden and nothing can be saved or exported. Switch to Analyst to see revenue.',
   analyst: 'Sees revenue, saves views, and exports CSV.',
   admin: 'Everything an analyst can do, plus deleting saved views.',
 }

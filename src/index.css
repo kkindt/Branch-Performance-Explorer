@@ -123,9 +123,35 @@ ul {
 
 /* Grid items default to min-width: auto, which lets a wide table stretch the page. */
 .shell > *,
+.shell-main > *,
 .controls > *,
 .charts > * {
   min-width: 0;
+}
+
+.shell-main {
+  display: grid;
+  gap: 16px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -48px;
+  z-index: 10;
+  padding: 8px 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+h2[tabindex='-1']:focus {
+  outline: none;
 }
 
 .masthead {
@@ -142,8 +168,7 @@ ul {
   max-width: 60ch;
 }
 
-.data-note,
-.notice {
+.data-note {
   max-width: 80ch;
   padding: 8px 12px;
   border-left: 3px solid var(--accent);
@@ -275,6 +300,25 @@ ul {
   flex: 1 1 200px;
 }
 
+/* From and To stay side by side, even on a phone. */
+.date-range {
+  display: flex;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .date-range {
+    flex: 1 1 100%;
+  }
+  .date-range .field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .date-range select {
+    width: 100%;
+  }
+}
+
 label,
 legend {
   font-size: 0.85rem;
@@ -321,18 +365,36 @@ fieldset.chips {
 }
 
 .chip span {
-  display: block;
-  padding: 3px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 10px;
   border: 1px solid var(--axis);
   border-radius: 999px;
   color: var(--ink);
   font-size: 0.85rem;
 }
 
+/* A check mark carries the on state, so it doesn't rest on fill color alone. */
+.chip span::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 9px;
+  margin: -2px 1px 0;
+  border: solid transparent;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
 .chip input:checked + span {
   background: var(--accent-wash);
   border-color: var(--accent);
   font-weight: 600;
+}
+
+.chip input:checked + span::before {
+  border-color: var(--accent);
 }
 
 .chip:focus-within span {
@@ -501,6 +563,10 @@ fieldset.chips {
   font-family: var(--font);
 }
 
+.bar-chart text {
+  font-size: 15px;
+}
+
 .chart-svg .value-label {
   fill: var(--ink);
   font-weight: 600;
@@ -512,7 +578,7 @@ fieldset.chips {
     font-size: 24px;
   }
   .bar-chart text {
-    font-size: 17px;
+    font-size: 21px;
   }
 }
 
@@ -643,9 +709,28 @@ fieldset.chips {
   gap: 8px;
 }
 
+/* Edge shadows show when the table scrolls sideways; the local layers cover them at each end. */
 .table-scroll {
   overflow-x: auto;
   border-radius: 4px;
+  background:
+    linear-gradient(to left, var(--surface) 40%, transparent) right / 32px 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.18), transparent) right / 12px 100% no-repeat
+      scroll;
+}
+
+/* The branch name stays in view while the other columns scroll. */
+thead th:first-child,
+tbody th,
+tfoot th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+tbody tr:hover th {
+  background: var(--accent-wash);
 }
 
 table {

@@ -178,6 +178,9 @@ function Explorer() {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#table-heading">
+        Skip to branch table
+      </a>
       <header className="masthead">
         <div>
           <h1>Branch performance</h1>
@@ -189,113 +192,109 @@ function Explorer() {
         <RoleSwitcher role={role} onChange={setRole} />
       </header>
 
-      {dataSource.isSynthetic && (
-        <p className="data-note">
-          Placeholder data: {branchTotal} invented branches, generated in your browser. None of it is
-          real.
-        </p>
-      )}
+      <main className="shell-main">
+        {dataSource.isSynthetic && (
+          <p className="data-note">
+            Placeholder data: {branchTotal} invented branches, generated in your browser. None of it is
+            real.
+          </p>
+        )}
 
-      {!canSeeRevenue && (
-        <p className="notice" role="note">
-          Revenue is hidden for the Viewer role. Switch to Analyst to see revenue columns and charts.
-        </p>
-      )}
+        <div className="controls">
+          <FilterBar
+            filters={filters}
+            months={months}
+            onChange={updateFilters}
+            onReset={() => updateFilters(defaultFilters(months))}
+          />
+          <SavedViews
+            views={views}
+            canSave={can(role, 'save-view')}
+            canDelete={can(role, 'delete-view')}
+            onApply={applyView}
+            onSave={saveView}
+            onDelete={(view) => remove(view.id)}
+          />
+        </div>
 
-      <div className="controls">
-        <FilterBar
-          filters={filters}
-          months={months}
-          onChange={updateFilters}
-          onReset={() => updateFilters(defaultFilters(months))}
-        />
-        <SavedViews
-          views={views}
-          canSave={can(role, 'save-view')}
-          canDelete={can(role, 'delete-view')}
-          onApply={applyView}
-          onSave={saveView}
-          onDelete={(view) => remove(view.id)}
-        />
-      </div>
+        <KpiRow items={kpis} />
 
-      <KpiRow items={kpis} />
-
-      {isEmpty ? (
-        <section className="panel empty" aria-live="polite">
-          <h2>No branches match these filters</h2>
-          <p>Widen the date range, turn a region or category back on, or clear the branch search.</p>
-          <button type="button" className="btn" onClick={() => updateFilters(defaultFilters(months))}>
-            Reset filters
-          </button>
-        </section>
-      ) : (
-        <>
-          <div className="charts">
-            <section className="panel" aria-labelledby="trend-heading">
-              <div className="panel-head">
-                <h2 id="trend-heading">Monthly {measureLabel} by region</h2>
-                {canSeeRevenue && (
-                  <fieldset className="segmented small">
-                    <legend className="sr-only">Chart measure</legend>
-                    {(['revenue', 'units'] as const).map((m) => (
-                      <label key={m}>
-                        <input
-                          type="radio"
-                          name="measure"
-                          value={m}
-                          checked={metric === m}
-                          onChange={() => setMetric(m)}
-                        />
-                        <span>{m === 'revenue' ? 'Revenue' : 'Units'}</span>
-                      </label>
-                    ))}
-                  </fieldset>
-                )}
-              </div>
-              <RegionLineChart months={chartMonths} series={series} metric={activeMetric} />
-            </section>
-
-            <section className="panel" aria-labelledby="top-heading">
-              <div className="panel-head">
-                <h2 id="top-heading">
-                  Top {topBranches.length} branches by {measureLabel}
-                </h2>
-              </div>
-              <BranchBarChart rows={topBranches} metric={activeMetric} />
-            </section>
-          </div>
-
-          <section className="panel table-panel" aria-labelledby="table-heading">
-            <div className="panel-head">
-              <h2 id="table-heading">All branches</h2>
-              <div className="toolbar">
-                <ColumnPicker columns={allowedColumns} hidden={hidden} onToggle={toggleColumn} />
-                {can(role, 'export-csv') && (
-                  <button type="button" className="btn-quiet" onClick={exportCsv}>
-                    Export CSV
-                  </button>
-                )}
-              </div>
-            </div>
-            <ReportTable
-              caption={`Branch performance from ${monthLabel(filters.from, 'long')} to ${monthLabel(filters.to, 'long')}, sorted by ${columns.find((c) => c.key === activeSortKey)?.label ?? 'branch'}, ${activeSortDir === 'asc' ? 'ascending' : 'descending'}.`}
-              columns={columns}
-              rows={pageRows}
-              total={total}
-              totalLabel={`All ${branchRows.length} branches`}
-              sortKey={activeSortKey}
-              sortDir={activeSortDir}
-              onSort={handleSort}
-              page={safePage}
-              pageCount={pageCount}
-              pageSize={PAGE_SIZE}
-              rowCount={sorted.length}
-              onPage={setPage}
-            />
+        {isEmpty ? (
+          <section className="panel empty" aria-live="polite">
+            <h2>No branches match these filters</h2>
+            <p>Widen the date range, turn a region or category back on, or clear the branch search.</p>
+            <button type="button" className="btn" onClick={() => updateFilters(defaultFilters(months))}>
+              Reset filters
+            </button>
           </section>
-        </>
-      )}
+        ) : (
+          <>
+            <div className="charts">
+              <section className="panel" aria-labelledby="trend-heading">
+                <div className="panel-head">
+                  <h2 id="trend-heading">Monthly {measureLabel} by region</h2>
+                  {canSeeRevenue && (
+                    <fieldset className="segmented small">
+                      <legend className="sr-only">Chart measure</legend>
+                      {(['revenue', 'units'] as const).map((m) => (
+                        <label key={m}>
+                          <input
+                            type="radio"
+                            name="measure"
+                            value={m}
+                            checked={metric === m}
+                            onChange={() => setMetric(m)}
+                          />
+                          <span>{m === 'revenue' ? 'Revenue' : 'Units'}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                </div>
+                <RegionLineChart months={chartMonths} series={series} metric={activeMetric} />
+              </section>
+
+              <section className="panel" aria-labelledby="top-heading">
+                <div className="panel-head">
+                  <h2 id="top-heading">
+                    Top {topBranches.length} branches by {measureLabel}
+                  </h2>
+                </div>
+                <BranchBarChart rows={topBranches} metric={activeMetric} />
+              </section>
+            </div>
+
+            <section className="panel table-panel" aria-labelledby="table-heading">
+              <div className="panel-head">
+                <h2 id="table-heading" tabIndex={-1}>All branches</h2>
+                <div className="toolbar">
+                  <ColumnPicker columns={allowedColumns} hidden={hidden} onToggle={toggleColumn} />
+                  {can(role, 'export-csv') && (
+                    <button type="button" className="btn-quiet" onClick={exportCsv}>
+                      Export CSV
+                    </button>
+                  )}
+                </div>
+              </div>
+              <ReportTable
+                caption={`Branch performance from ${monthLabel(filters.from, 'long')} to ${monthLabel(filters.to, 'long')}, sorted by ${columns.find((c) => c.key === activeSortKey)?.label ?? 'branch'}, ${activeSortDir === 'asc' ? 'ascending' : 'descending'}.`}
+                columns={columns}
+                rows={pageRows}
+                total={total}
+                totalLabel={`All ${branchRows.length} branches`}
+                sortKey={activeSortKey}
+                sortDir={activeSortDir}
+                onSort={handleSort}
+                page={safePage}
+                pageCount={pageCount}
+                pageSize={PAGE_SIZE}
+                rowCount={sorted.length}
+                onPage={setPage}
+              />
+            </section>
+          </>
+        )}
+      </main>
     </div>
   )
 }

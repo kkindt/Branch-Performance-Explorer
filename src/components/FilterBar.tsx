@@ -38,40 +38,42 @@ export function FilterBar({ filters, months, onChange, onReset }: Props) {
         />
       </div>
 
-      <div className="field">
-        <label htmlFor={fromId}>From</label>
-        <select
-          id={fromId}
-          value={filters.from}
-          onChange={(e) => {
-            const from = e.target.value
-            onChange({ ...filters, from, to: from > filters.to ? from : filters.to })
-          }}
-        >
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {monthLabel(m, 'long')}
-            </option>
-          ))}
-        </select>
-      </div>
+      <div className="date-range">
+        <div className="field">
+          <label htmlFor={fromId}>From</label>
+          <select
+            id={fromId}
+            value={filters.from}
+            onChange={(e) => {
+              const from = e.target.value
+              onChange({ ...filters, from, to: from > filters.to ? from : filters.to })
+            }}
+          >
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {monthLabel(m, 'long')}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <div className="field">
-        <label htmlFor={toId}>To</label>
-        <select
-          id={toId}
-          value={filters.to}
-          onChange={(e) => {
-            const to = e.target.value
-            onChange({ ...filters, to, from: to < filters.from ? to : filters.from })
-          }}
-        >
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {monthLabel(m, 'long')}
-            </option>
-          ))}
-        </select>
+        <div className="field">
+          <label htmlFor={toId}>To</label>
+          <select
+            id={toId}
+            value={filters.to}
+            onChange={(e) => {
+              const to = e.target.value
+              onChange({ ...filters, to, from: to < filters.from ? to : filters.from })
+            }}
+          >
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {monthLabel(m, 'long')}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <fieldset className="chips">

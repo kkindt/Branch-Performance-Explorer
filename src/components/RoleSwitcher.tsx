@@ -23,7 +23,7 @@ export function RoleSwitcher({ role, onChange }: Props) {
           </label>
         ))}
       </div>
-      <p className="role-note">{ROLE_SUMMARY[role]}</p>
+      <p className="role-note" aria-live="polite">{ROLE_SUMMARY[role]}</p>
     </fieldset>
   )
 }
