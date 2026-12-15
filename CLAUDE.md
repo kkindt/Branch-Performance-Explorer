@@ -9,7 +9,7 @@ Project 1 of 3 portfolio projects for Kristopher Kindt, aimed at design-engineer
 - **Synthetic data only.** Never use or imply real data, code, schemas, customer names or screenshots from any past employer. Describe past work in general terms.
 - **No overclaiming.** README and resume text must stay accurate. Don't claim experience Kristopher doesn't have.
 - Kristopher will outline any custom synthetic data. `src/data/generate.ts` is a placeholder.
-- Keep the stack small: Vitest is the only test tool; no chart library, no CSS framework, no state library. One hand-written stylesheet (`src/index.css`) with CSS variables, system font stack.
+- Keep the stack small: Vitest for unit tests; the only other check is `scripts/smoke.mjs` (Playwright library + axe-core, no test runner) run in CI; no chart library, no CSS framework, no state library. One hand-written stylesheet (`src/index.css`) with CSS variables, system font stack.
 
 ## Commands
 ```bash
@@ -18,6 +18,7 @@ npm run dev      # dev server
 npm run build    # tsc -b + vite build (output: dist/)
 npm run lint     # oxlint
 npm test         # vitest run (tests sit next to the code, e.g. src/lib/query.test.ts)
+npm run smoke    # axe + console + phone-overflow check; needs build + `npx vite preview --port 4173` running
 ```
 Keep changes small. Run build, lint and tests after each change; all must stay clean.
 

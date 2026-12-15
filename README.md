@@ -52,7 +52,7 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 ## Accessibility
 
-- A `main` landmark and a skip link to the branch table. An axe-core scan (WCAG 2.2 AA plus best practices) reports no issues at desktop or phone width.
+- A `main` landmark and a skip link to the branch table. An axe-core scan (WCAG 2.2 AA plus best practices) reports no issues at desktop or phone width, for every role. CI repeats that scan on every pull request (`scripts/smoke.mjs`), along with a check for console errors and horizontal scroll at phone width.
 - Semantic table with a caption, `scope`, and `aria-sort` on sortable headers.
 - Everything works from the keyboard. The line chart takes focus and reads one month at a time with the arrow keys, announced through a live region.
 - Visible focus rings, labelled form controls, and grouped checkboxes with legends. Selected filter chips carry a check mark, so their state doesn't rest on color alone.
@@ -68,7 +68,11 @@ npm run dev      # development server
 npm run build    # typecheck and production build
 npm run lint
 npm test         # unit tests (Vitest)
+npm run smoke    # browser smoke check: axe-core, console errors, phone overflow
+                 # (needs `npm run build` and `npx vite preview --port 4173` running)
 ```
+
+GitHub Actions runs lint, tests and build, then the smoke check, on every pull request and push to `main`.
 
 ## Project layout
 
