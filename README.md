@@ -2,6 +2,8 @@
 
 An interactive report for a multi-branch operation, built with React 19 and TypeScript. It is a modern take on the kind of Interactive Report I built in Oracle APEX against a production Oracle database: pick a date range, slice by region and category, see the trend and the leaders, and drill into every branch in a sortable table.
 
+**Live demo:** [branch-performance-explorer.netlify.app](https://branch-performance-explorer.netlify.app)
+
 **All data is synthetic.** The 24 branches, regions and figures are invented and generated in the browser from a fixed seed. No company data or code is used anywhere in this project.
 
 ## What it shows
@@ -55,6 +57,5 @@ src/
 ## Ideas for next steps
 
 - Unit tests for `query.ts` (weighted rates, empty ranges, sort fallbacks).
-- Deploy a live demo (Vercel or Netlify) and link it here.
 - Add Interactive Grid-style inline editing for a role that can annotate branches.
 - Replace the generator with a small mock REST API to show loading and error states.

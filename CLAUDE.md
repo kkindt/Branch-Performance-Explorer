@@ -36,13 +36,12 @@ Keep changes small. Run build and lint after each change; both must stay clean.
 - Update `README.md` whenever behavior or decisions change; it doubles as the portfolio case study.
 
 ## Deployment
-GitHub: `kkindt/Branch-Performance-Explorer` (app lives at the repo root). Vercel Hobby, Vite preset defaults (build `npm run build`, output `dist`).
+GitHub: `kkindt/Branch-Performance-Explorer` (app lives at the repo root). Deployed on Netlify at https://branch-performance-explorer.netlify.app (build `npm run build`, output `dist`). Pushes to `main` redeploy.
 
 ## Session log
 Write to `claude/session-logs/YYYY-MM-DD.md` in the project files (create if missing). Write after every finished piece of work, every decision, and every task switch; don't wait for the session to end. Each entry has four headings: What was done, Decisions made, Open threads, Errors.
 
 ## Next steps
-1. Deploy on Vercel and add the live link to the README.
-2. Unit tests for `src/lib/query.ts` (weighted rates, empty ranges, sort fallbacks).
-3. Known gaps: bar chart text small on desktop; branch column not sticky on phones.
-4. Ideas: inline annotations for an editing role; mock REST API with loading and error states.
+1. Unit tests for `src/lib/query.ts` (weighted rates, empty ranges, sort fallbacks).
+2. Known gaps: bar chart text small on desktop; branch column not sticky on phones.
+3. Ideas: inline annotations for an editing role; mock REST API with loading and error states.
