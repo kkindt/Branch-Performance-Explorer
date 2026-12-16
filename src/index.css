@@ -281,6 +281,56 @@ h2[tabindex='-1']:focus {
   color: var(--ink-2);
 }
 
+/* Live mode: the role is stated, not chosen. */
+.role-label {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.role-current {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.role-current:focus {
+  outline: none;
+}
+
+.role-locked .btn-quiet {
+  margin-top: 8px;
+}
+
+.go-live {
+  margin-top: 10px;
+}
+
+.go-live-confirm {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+
+.go-live-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.go-live-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.site-footer {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
 .segmented {
   display: inline-flex;
   border: 1px solid var(--hair);

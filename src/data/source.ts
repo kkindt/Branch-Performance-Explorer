@@ -1,4 +1,5 @@
 import { DATA_EVENTS } from './generate.ts'
+import { loadSession } from '../lib/appMode.ts'
 import { fetchRows, mockModeFrom } from './mockApi.ts'
 import type { DataEvent, Row } from './types.ts'
 
@@ -20,7 +21,11 @@ export const dataSource: DataSource = {
   isSynthetic: true,
   events: DATA_EVENTS,
   // A mock REST call, so the page has real loading and error states (see mockApi.ts).
-  loadRows: () => fetchRows(mockModeFrom(globalThis.location?.search ?? '')),
+  // The ?demo= switches only work in the demo; a live page always loads normally.
+  loadRows: () =>
+    fetchRows(
+      loadSession().mode === 'live' ? 'normal' : mockModeFrom(globalThis.location?.search ?? ''),
+    ),
 }
 
 let cached: Promise<Row[]> | undefined

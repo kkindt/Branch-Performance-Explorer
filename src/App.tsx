@@ -1,4 +1,5 @@
 import { Suspense, use, useDeferredValue, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { BranchBarChart } from './components/BranchBarChart.tsx'
 import { ColumnPicker } from './components/ColumnPicker.tsx'
 import { FilterBar } from './components/FilterBar.tsx'
@@ -19,7 +20,8 @@ import { chartEvents } from './lib/annotations.ts'
 import { COLUMNS } from './lib/columns.ts'
 import { downloadCsv, toCsv } from './lib/csv.ts'
 import { formatCompact, formatCurrencyCompact, formatPercent, monthLabel } from './lib/format.ts'
-import { ROLE_LABELS, can, regionScope, type Role } from './lib/permissions.ts'
+import { ROLE_LABELS, can, regionScope } from './lib/permissions.ts'
+import { clearLive, loadSession, persistLive, type Session } from './lib/appMode.ts'
 import {
   aggregateByBranch,
   filterRows,
@@ -91,7 +93,9 @@ function Explorer() {
   })
   const [report, setReport] = useState<ReportState>(initial.report)
   const [activeViewId, setActiveViewId] = useState<string | null>(initial.viewId)
-  const [role, setRole] = useState<Role>('analyst')
+  const [session, setSession] = useState<Session>(loadSession)
+  const { role } = session
+  const isLive = session.mode === 'live'
   const [controlsOpen, setControlsOpen] = useState(false)
   // For the printed summary line; read once so rendering stays pure.
   const [openedOn] = useState(() => new Date().toLocaleDateString(undefined, { dateStyle: 'long' }))
@@ -239,6 +243,19 @@ function Explorer() {
     { label: 'Branches in view', value: String(branchRows.length) },
   ]
 
+  // Focus moves to what replaced the control that was used, since that control is gone.
+  function goLive() {
+    persistLive(role)
+    flushSync(() => setSession({ mode: 'live', role, fixed: false }))
+    document.getElementById('role-current')?.focus()
+  }
+
+  function leaveLive() {
+    clearLive()
+    flushSync(() => setSession({ mode: 'demo', role, fixed: false }))
+    document.querySelector<HTMLInputElement>('input[name="role"]:checked')?.focus()
+  }
+
   function updateFilters(next: Filters) {
     update({ filters: next, page: 0 })
   }
@@ -311,7 +328,12 @@ function Explorer() {
             {branchRows.length} of {branchTotal} branches.
           </p>
         </div>
-        <RoleSwitcher role={role} onChange={setRole} />
+        <RoleSwitcher
+          session={session}
+          onRoleChange={(r) => setSession({ mode: 'demo', role: r, fixed: false })}
+          onGoLive={goLive}
+          onLeaveLive={leaveLive}
+        />
         {/* Only on paper: what the screen shows in the filter controls, which don't print. */}
         <p className="print-only print-summary">
           Regions: {activeFilters.regions.join(', ') || 'none'}. Categories:{' '}
@@ -322,7 +344,7 @@ function Explorer() {
       </header>
 
       <main className="shell-main">
-        {dataSource.isSynthetic && (
+        {dataSource.isSynthetic && !isLive && (
           <p className="data-note">
             Placeholder data: invented branches and figures, generated in your browser. None of it
             is real.
@@ -508,6 +530,13 @@ function Explorer() {
           </>
         )}
       </main>
+
+      {/* Live pages drop the demo banner but never pass invented figures off as real. */}
+      {dataSource.isSynthetic && isLive && (
+        <footer className="site-footer">
+          <p>Sample data: invented branches and figures.</p>
+        </footer>
+      )}
     </div>
   )
 }
