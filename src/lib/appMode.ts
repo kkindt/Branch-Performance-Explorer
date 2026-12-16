@@ -58,9 +58,9 @@ export function resolveSession(build: BuildSettings, stored: string | null): Ses
   return parseStoredSession(stored) ?? { mode: 'demo', role: DEMO_ROLE, fixed: false }
 }
 
-/** Only an Admin in a browser-set live session can switch back to the demo. */
-export function canLeaveLive(session: Session): boolean {
-  return session.mode === 'live' && !session.fixed && session.role === 'admin'
+/** Live mode can be turned on and off in Settings, unless the build fixed it. */
+export function canToggleLive(session: Session): boolean {
+  return !session.fixed
 }
 
 const buildSettings: BuildSettings = {

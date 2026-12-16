@@ -45,32 +45,61 @@ async function open(size) {
 }
 
 const browser = await chromium.launch()
+
+/** Picks a role in Settings, then returns to the report. */
+async function useRole(page, role) {
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByLabel('View as').selectOption({ label: role })
+  await page.getByRole('link', { name: 'Report', exact: true }).click()
+  await page.getByRole('heading', { name: 'All branches' }).waitFor()
+}
+
 for (const size of SIZES) {
   for (const role of ROLES) {
     const { page, errors } = await open(size)
-    await page.getByRole('radio', { name: role, exact: true }).check()
+    await useRole(page, role)
     await page.waitForTimeout(200)
     await scan(page, size, `${size.name} / ${role}`, errors)
+    await page.close()
+  }
+
+  // The Settings page itself, in both themes, and the report in the dark theme.
+  {
+    const { page, errors } = await open(size)
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await scan(page, size, `${size.name} / settings`, errors)
+    await page.getByRole('switch', { name: 'Dark theme' }).check()
+    await scan(page, size, `${size.name} / settings dark`, errors)
+    await page.getByRole('link', { name: 'Report', exact: true }).click()
+    await page.getByRole('heading', { name: 'All branches' }).waitFor()
+    await scan(page, size, `${size.name} / dark`, errors)
     await page.close()
   }
 
   // Live mode: lock to Viewer, then check the demo controls and wording are gone, after a reload too.
   const { page, errors } = await open(size)
   const label = `${size.name} / live Viewer`
-  await page.getByRole('radio', { name: 'Viewer', exact: true }).check()
-  await page.getByRole('button', { name: 'Go live as Viewer' }).click()
-  await page.getByRole('button', { name: 'Go live', exact: true }).click()
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByLabel('View as').selectOption({ label: 'Viewer' })
+  await page.getByRole('switch', { name: 'Live mode' }).check()
+  if (await page.getByLabel('View as').isEnabled()) failures.push(`${label}: role still changeable`)
+  await page.getByRole('link', { name: 'Report', exact: true }).click()
   await page.reload()
   await page.getByRole('heading', { name: 'All branches' }).waitFor()
-  if ((await page.getByRole('radio', { name: 'Admin', exact: true }).count()) > 0) {
-    failures.push(`${label}: role picker still shown`)
-  }
   const text = await page.locator('body').innerText()
-  if (/\bdemo\b/i.test(text)) failures.push(`${label}: page still says "demo"`)
+  if (/\bdemo\b|placeholder|change role/i.test(text)) {
+    failures.push(`${label}: page still shows demo wording`)
+  }
   if (/revenue/i.test(await page.locator('main').innerText())) {
     failures.push(`${label}: Viewer sees revenue`)
   }
   await scan(page, size, label, errors)
+  // Turning live mode off brings the role picker back.
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('switch', { name: 'Live mode' }).uncheck()
+  if (!(await page.getByLabel('View as').isEnabled())) {
+    failures.push(`${label}: role picker still locked after live mode is off`)
+  }
   await page.close()
 }
 await browser.close()

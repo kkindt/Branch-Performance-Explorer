@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  canLeaveLive,
-  parseStoredSession,
-  resolveSession,
-  serializeSession,
-} from './appMode.ts'
+import { canToggleLive, parseStoredSession, resolveSession, serializeSession } from './appMode.ts'
 
 describe('parseStoredSession', () => {
   it('reads a live lock back', () => {
@@ -60,11 +55,10 @@ describe('resolveSession', () => {
   })
 })
 
-describe('canLeaveLive', () => {
-  it('lets only an Admin leave a browser-set live session', () => {
-    expect(canLeaveLive({ mode: 'live', role: 'admin', fixed: false })).toBe(true)
-    expect(canLeaveLive({ mode: 'live', role: 'analyst', fixed: false })).toBe(false)
-    expect(canLeaveLive({ mode: 'live', role: 'admin', fixed: true })).toBe(false)
-    expect(canLeaveLive({ mode: 'demo', role: 'admin', fixed: false })).toBe(false)
+describe('canToggleLive', () => {
+  it('lets anyone switch a browser-set mode, but not one fixed by the build', () => {
+    expect(canToggleLive({ mode: 'live', role: 'viewer', fixed: false })).toBe(true)
+    expect(canToggleLive({ mode: 'demo', role: 'analyst', fixed: false })).toBe(true)
+    expect(canToggleLive({ mode: 'live', role: 'admin', fixed: true })).toBe(false)
   })
 })
