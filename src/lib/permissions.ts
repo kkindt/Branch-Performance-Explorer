@@ -17,7 +17,7 @@ interface Grant {
   regions: readonly Region[]
 }
 
-/** The region the demo Regional manager looks after. */
+/** The region the Regional manager looks after. */
 export const MANAGED_REGION: Region = 'South'
 
 const GRANTS: Record<Role, Grant> = {
@@ -61,7 +61,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export const ROLE_SUMMARY: Record<Role, string> = {
   viewer:
-    'Sees delivery and unit metrics. Revenue is hidden and nothing can be saved or exported. Switch to Analyst to see revenue.',
+    'Sees delivery and unit metrics. Revenue is hidden and nothing can be saved or exported.',
   regional: `Regional manager for the ${MANAGED_REGION}. Sees only ${MANAGED_REGION} branches, with revenue, and can save views and export CSV.`,
   analyst: 'Sees every region with revenue, saves views, and exports CSV.',
   admin:

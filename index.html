@@ -21,6 +21,14 @@
     <meta property="og:image:alt" content="The Branch Performance Explorer report: filters, KPIs with change against the previous year, and charts." />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Branch Performance Explorer</title>
+    <script>
+      // Apply the theme before the first paint so a dark page never flashes light (see src/lib/theme.ts).
+      try {
+        var t = localStorage.getItem('report-explorer:theme:v1')
+        document.documentElement.dataset.theme =
+          t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
