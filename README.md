@@ -27,6 +27,7 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 - **Print or save PDF:** prints the current view through the browser's print dialog, which also offers Save as PDF. Print styles drop the controls, switch to light colors, stack the charts on the first page and put the table after them, and add a line listing the filters and role in effect.
 - **Company events (Admin):** an Admin can mark events such as a promotion or a price change on the trend chart, by month, and remove them. Every role sees them. They're kept in the browser, like saved views.
 - **Roles:** switch between Viewer, Regional, Analyst and Admin to see permissions change what is visible and allowed.
+- **Live mode:** **Go live as (role)** turns the demo into the page a client would use. After a confirm step, the role picker, the demo hints and the `?demo=` switches go away, and the page stays on that one role, even after a reload. An Admin can switch back to the demo; any other role returns to it by clearing the site's data in the browser. A build can also start live with no toggle at all (see below).
 - **Data with a story:** demand peaks every summer, a new branch opens in September 2024, and a new flavor launches in March 2025. The two events are marked on the trend chart, next to any company events an Admin adds.
 
 ## Design decisions worth talking about
@@ -49,7 +50,9 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 **Annotations are a permission, too.** Adding chart events is its own grant (`annotate-chart`, Admin only), checked the same way as saving or exporting. Event logic (validation, duplicates, storage parsing) is pure and unit tested in `src/lib/annotations.ts`; a hand-edited store with bad entries is filtered rather than breaking the chart.
 
-**Loading and errors are real states.** Data comes through a mock REST call (`src/data/mockApi.ts`) that waits like a network request and returns rows through a JSON round-trip. Add `?demo=slow` to the URL to see the loading state, or `?demo=error` to see the error state with a Try again button (an error boundary that clears the failed request).
+**Loading and errors are real states.** Data comes through a mock REST call (`src/data/mockApi.ts`) that waits like a network request and returns rows through a JSON round-trip. In the demo, add `?demo=slow` to the URL to see the loading state, or `?demo=error` to see the error state with a Try again button (an error boundary that clears the failed request).
+
+**Live mode is a seam, not security.** Everything that decides who is using the page and how lives in `src/lib/appMode.ts` as a `Session` (mode, role, and whether the build fixed it). In the browser the lock is a demonstration: it's kept in local storage, like saved views, so anyone determined can undo it. A build with `VITE_APP_MODE=live` and `VITE_APP_ROLE=viewer` (or any role) starts live and offers no way back to the demo, and a missing or unknown role falls back to Viewer, the least access. In a real client setup, the role would come from sign-in through the same `Session` seam, and the server would enforce the row and column limits too. The live page keeps a one-line "Sample data" footer while the data is placeholder data, so invented figures never look real; it goes away when a real `DataSource` is plugged in. Session parsing is unit tested, and the smoke check goes live as a Viewer and checks the page no longer says "demo" or shows revenue.
 
 **One seam for data.** The UI only knows about `DataSource` in `src/data/source.ts`. Swapping the placeholder for a REST endpoint, a CSV import or a database view means returning `Row[]` from one function. Everything downstream (filtering, aggregation, charts) is pure functions in `src/lib/query.ts`.
 
@@ -93,7 +96,7 @@ GitHub Actions runs lint, tests and build, then the smoke check, on every pull r
 src/
   data/        row type, seeded generator, DataSource seam
   lib/         query (filter, aggregate, sort), report state and URL, columns, permissions,
-               formats, CSV, saved views
+               demo or live session, formats, CSV, saved views
   hooks/       saved views, company events, media query
   components/  filters, KPIs, charts, table, role switcher, column picker, saved views
   App.tsx      state and layout
@@ -103,3 +106,4 @@ src/
 
 - Add Interactive Grid-style inline editing for a role that can annotate branches.
 - Store company events on a server so they're shared between people, not kept per browser.
+- Replace the browser role lock in live mode with sign-in, so the role comes from an identity provider.
