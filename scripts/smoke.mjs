@@ -47,7 +47,7 @@ async function open(size) {
 const browser = await chromium.launch()
 
 /** Picks a role in Settings, then returns to the report. */
-async function useRole(page, role) {
+async function pickRole(page, role) {
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByLabel('View as').selectOption({ label: role })
   await page.getByRole('link', { name: 'Report', exact: true }).click()
@@ -57,7 +57,7 @@ async function useRole(page, role) {
 for (const size of SIZES) {
   for (const role of ROLES) {
     const { page, errors } = await open(size)
-    await useRole(page, role)
+    await pickRole(page, role)
     await page.waitForTimeout(200)
     await scan(page, size, `${size.name} / ${role}`, errors)
     await page.close()
