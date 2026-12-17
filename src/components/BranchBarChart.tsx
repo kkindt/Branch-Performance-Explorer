@@ -1,4 +1,4 @@
-import { formatCompact, formatCurrency, formatCurrencyCompact, formatInt } from '../lib/format.ts'
+import { metricFormats } from '../lib/format.ts'
 import type { BranchRow, Metric } from '../lib/query.ts'
 
 interface Props {
@@ -23,8 +23,7 @@ function barPath(x: number, y: number, w: number, h: number, r: number): string 
 export function BranchBarChart({ rows, metric }: Props) {
   const max = Math.max(1, ...rows.map((r) => r[metric]))
   const height = rows.length * ROW + 4
-  const formatLabel = metric === 'revenue' ? formatCurrencyCompact : formatCompact
-  const formatFull = metric === 'revenue' ? formatCurrency : formatInt
+  const { short: formatLabel, full: formatFull } = metricFormats(metric)
 
   return (
     <svg
@@ -45,12 +44,7 @@ export function BranchBarChart({ rows, metric }: Props) {
               {row.branch}
             </text>
             <path d={barPath(LABEL_W, top, w, BAR_H, RADIUS)} fill="var(--series-1)" />
-            <text
-              x={LABEL_W + w + 8}
-              y={top + BAR_H / 2}
-              dy="0.32em"
-              className="value-label"
-            >
+            <text x={LABEL_W + w + 8} y={top + BAR_H / 2} dy="0.32em" className="value-label">
               {formatLabel(value)}
             </text>
           </g>

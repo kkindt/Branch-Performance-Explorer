@@ -1,9 +1,4 @@
-export interface Kpi {
-  label: string
-  value: string
-  /** Change against the previous period, in words, e.g. "Up 4.2% on previous 12 months". */
-  change?: string
-}
+import type { Kpi } from '../lib/kpis.ts'
 
 export function KpiRow({ items }: { items: readonly Kpi[] }) {
   return (

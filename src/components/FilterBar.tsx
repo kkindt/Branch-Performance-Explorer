@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { CATEGORIES, type Region } from '../data/types.ts'
 import { monthLabel } from '../lib/format.ts'
+import { toggleItem } from '../lib/list.ts'
 import type { Filters } from '../lib/query.ts'
 
 interface Props {
@@ -10,10 +11,6 @@ interface Props {
   regionOptions: readonly Region[]
   onChange(next: Filters): void
   onReset(): void
-}
-
-function toggle<T extends string>(list: readonly T[], item: T): T[] {
-  return list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
 }
 
 export function FilterBar({ filters, months, regionOptions, onChange, onReset }: Props) {
@@ -85,7 +82,9 @@ export function FilterBar({ filters, months, regionOptions, onChange, onReset }:
             <input
               type="checkbox"
               checked={filters.regions.includes(region)}
-              onChange={() => onChange({ ...filters, regions: toggle(filters.regions, region) })}
+              onChange={() =>
+                onChange({ ...filters, regions: toggleItem(filters.regions, region) })
+              }
             />
             <span>{region}</span>
           </label>
@@ -100,7 +99,7 @@ export function FilterBar({ filters, months, regionOptions, onChange, onReset }:
               type="checkbox"
               checked={filters.categories.includes(category)}
               onChange={() =>
-                onChange({ ...filters, categories: toggle(filters.categories, category) })
+                onChange({ ...filters, categories: toggleItem(filters.categories, category) })
               }
             />
             <span>{category}</span>
