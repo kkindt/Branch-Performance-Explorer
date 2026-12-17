@@ -1,20 +1,10 @@
 import { CATEGORIES, REGIONS, type Category, type Region } from '../data/types.ts'
-import type { ColumnKey, Filters, Metric, SortDir } from './query.ts'
+import { COLUMN_KEYS, type ColumnKey, type Filters, type Metric, type SortDir } from './query.ts'
 import { parseRule, serializeRule, type HighlightRule } from './highlight.ts'
 
 export const PAGE_SIZES = [8, 25, 'all'] as const
 export type PageSize = (typeof PAGE_SIZES)[number]
 export type GroupBy = 'none' | 'region'
-
-const COLUMN_KEYS: readonly ColumnKey[] = [
-  'branch',
-  'region',
-  'revenue',
-  'units',
-  'revenuePerUnit',
-  'onTimeRate',
-  'returnRate',
-]
 
 /** The part of the report a saved view remembers. */
 export interface ViewState {

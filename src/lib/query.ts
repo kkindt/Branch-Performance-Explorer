@@ -2,14 +2,17 @@ import type { Category, Region, Row } from '../data/types.ts'
 
 export type Metric = 'revenue' | 'units'
 export type SortDir = 'asc' | 'desc'
-export type ColumnKey =
-  | 'branch'
-  | 'region'
-  | 'revenue'
-  | 'units'
-  | 'revenuePerUnit'
-  | 'onTimeRate'
-  | 'returnRate'
+/** Table columns in their standard order. */
+export const COLUMN_KEYS = [
+  'branch',
+  'region',
+  'revenue',
+  'units',
+  'revenuePerUnit',
+  'onTimeRate',
+  'returnRate',
+] as const
+export type ColumnKey = (typeof COLUMN_KEYS)[number]
 
 export interface Filters {
   search: string
@@ -51,6 +54,7 @@ export function filterRows(rows: readonly Row[], f: Filters): Row[] {
   )
 }
 
+/** Running sums for one line; rates are carried as unit-weighted sums until `finish`. */
 interface Accum {
   branchId: string
   branch: string
@@ -59,6 +63,18 @@ interface Accum {
   units: number
   onTimeWeighted: number
   returnWeighted: number
+}
+
+function emptyAccum(branchId: string, branch: string, region: Region): Accum {
+  return { branchId, branch, region, revenue: 0, units: 0, onTimeWeighted: 0, returnWeighted: 0 }
+}
+
+/** Adds a month row or a whole branch row; either way its rates count once per unit. */
+function addTo(a: Accum, r: Pick<Row, 'revenue' | 'units' | 'onTimeRate' | 'returnRate'>): void {
+  a.revenue += r.revenue
+  a.units += r.units
+  a.onTimeWeighted += r.onTimeRate * r.units
+  a.returnWeighted += r.returnRate * r.units
 }
 
 function finish(a: Accum): BranchRow {
@@ -80,42 +96,18 @@ export function aggregateByBranch(rows: readonly Row[]): BranchRow[] {
   for (const r of rows) {
     let a = byBranch.get(r.branchId)
     if (!a) {
-      a = {
-        branchId: r.branchId,
-        branch: r.branch,
-        region: r.region,
-        revenue: 0,
-        units: 0,
-        onTimeWeighted: 0,
-        returnWeighted: 0,
-      }
+      a = emptyAccum(r.branchId, r.branch, r.region)
       byBranch.set(r.branchId, a)
     }
-    a.revenue += r.revenue
-    a.units += r.units
-    a.onTimeWeighted += r.onTimeRate * r.units
-    a.returnWeighted += r.returnRate * r.units
+    addTo(a, r)
   }
   return [...byBranch.values()].map(finish)
 }
 
 /** The "all branches" line: sums, with rates re-weighted by units. */
 export function totalRow(rows: readonly BranchRow[]): BranchRow {
-  const total: Accum = {
-    branchId: 'all',
-    branch: 'All branches',
-    region: 'North',
-    revenue: 0,
-    units: 0,
-    onTimeWeighted: 0,
-    returnWeighted: 0,
-  }
-  for (const r of rows) {
-    total.revenue += r.revenue
-    total.units += r.units
-    total.onTimeWeighted += r.onTimeRate * r.units
-    total.returnWeighted += r.returnRate * r.units
-  }
+  const total = emptyAccum('all', 'All branches', 'North')
+  for (const r of rows) addTo(total, r)
   return finish(total)
 }
 
@@ -258,11 +250,20 @@ export interface RegionGroup {
  * inside each group, and builds subtotals with `totalRow`, so rates are re-weighted by
  * units rather than averaged.
  */
-export function groupByRegion(rows: readonly BranchRow[], regionOrder: readonly Region[]): RegionGroup[] {
+export function groupByRegion(
+  rows: readonly BranchRow[],
+  regionOrder: readonly Region[],
+): RegionGroup[] {
   return regionOrder
     .map((region) => {
       const inRegion = rows.filter((r) => r.region === region)
-      return { region, rows: inRegion, subtotal: { ...totalRow(inRegion), branchId: `subtotal-${region}`, branch: `${region} subtotal`, region } }
+      const subtotal: BranchRow = {
+        ...totalRow(inRegion),
+        branchId: `subtotal-${region}`,
+        branch: `${region} subtotal`,
+        region,
+      }
+      return { region, rows: inRegion, subtotal }
     })
     .filter((g) => g.rows.length > 0)
 }
