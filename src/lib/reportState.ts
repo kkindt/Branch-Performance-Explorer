@@ -1,20 +1,10 @@
 import { CATEGORIES, REGIONS, type Category, type Region } from '../data/types.ts'
-import type { ColumnKey, Filters, Metric, SortDir } from './query.ts'
+import { COLUMN_KEYS, type ColumnKey, type Filters, type Metric, type SortDir } from './query.ts'
 import { parseRule, serializeRule, type HighlightRule } from './highlight.ts'
 
 export const PAGE_SIZES = [8, 25, 'all'] as const
 export type PageSize = (typeof PAGE_SIZES)[number]
 export type GroupBy = 'none' | 'region'
-
-const COLUMN_KEYS: readonly ColumnKey[] = [
-  'branch',
-  'region',
-  'revenue',
-  'units',
-  'revenuePerUnit',
-  'onTimeRate',
-  'returnRate',
-]
 
 /** The part of the report a saved view remembers. */
 export interface ViewState {
@@ -148,6 +138,24 @@ export function serializeReportState(state: ReportState, months: readonly string
 
   const query = p.toString()
   return query === '' ? '' : `?${query}`
+}
+
+/**
+ * How many filter groups differ from the default (search, dates, regions, categories), for
+ * the folded filters button on phones. Regions count against what the role may see.
+ */
+export function changedFilterCount(
+  filters: Filters,
+  months: readonly string[],
+  scope: readonly Region[],
+): number {
+  const d = defaultReportState(months).filters
+  return [
+    filters.search.trim() !== '',
+    filters.from !== d.from || filters.to !== d.to,
+    scope.some((r) => !filters.regions.includes(r)),
+    filters.categories.length < d.categories.length,
+  ].filter(Boolean).length
 }
 
 export function viewStateOf(state: ReportState): ViewState {

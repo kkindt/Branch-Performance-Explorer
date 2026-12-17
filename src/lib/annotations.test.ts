@@ -4,6 +4,7 @@ import {
   addEvent,
   chartEvents,
   eventProblem,
+  eventsInView,
   parseEvents,
   type CompanyEvent,
 } from './annotations.ts'
@@ -70,5 +71,22 @@ describe('parseEvents', () => {
     expect(parseEvents(null)).toEqual([])
     expect(parseEvents('{not json')).toEqual([])
     expect(parseEvents('{"a":1}')).toEqual([])
+  })
+})
+
+describe('eventsInView', () => {
+  const events = [
+    { month: '2025-01', label: 'Everywhere' },
+    { month: '2025-02', label: 'West only', region: 'West' as const },
+    { month: '2025-03', label: 'Novelty only', category: 'Novelty' as const },
+  ]
+
+  it('keeps events whose region and category are in view', () => {
+    expect(eventsInView(events, ['West'], ['Novelty']).map((e) => e.label)).toEqual([
+      'Everywhere',
+      'West only',
+      'Novelty only',
+    ])
+    expect(eventsInView(events, ['North'], ['Core']).map((e) => e.label)).toEqual(['Everywhere'])
   })
 })

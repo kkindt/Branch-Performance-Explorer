@@ -1,6 +1,7 @@
 import type { ColumnKey, Filters, SortDir } from './query.ts'
 import { parseRule, serializeRule } from './highlight.ts'
 import { PAGE_SIZES, type GroupBy, type PageSize, type ViewState } from './reportState.ts'
+import { readStored, writeStored } from './storage.ts'
 
 export interface SavedView {
   id: string
@@ -64,11 +65,10 @@ export function nameTaken(views: readonly SavedView[], name: string, exceptId?: 
   return views.some((v) => v.id !== exceptId && norm(v.name) === norm(name))
 }
 
-/** Storage can be blocked or full, so every access is guarded. */
-export function loadViews(): SavedView[] {
+/** Accepts only well-formed views, so a hand-edited store can't break the page. */
+export function parseViews(raw: string | null): SavedView[] {
+  if (!raw) return []
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     return Array.isArray(parsed) ? parsed.filter(looksLikeView) : []
   } catch {
@@ -76,27 +76,15 @@ export function loadViews(): SavedView[] {
   }
 }
 
+export const loadViews = (): SavedView[] => parseViews(readStored(STORAGE_KEY))
+
 export function persistViews(views: readonly SavedView[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(views))
-  } catch {
-    // Saved views are a convenience; the report still works without them.
-  }
+  writeStored(STORAGE_KEY, JSON.stringify(views))
 }
 
-export function loadDefaultViewId(): string | null {
-  try {
-    return localStorage.getItem(DEFAULT_KEY)
-  } catch {
-    return null
-  }
-}
+export const loadDefaultViewId = (): string | null => readStored(DEFAULT_KEY)
 
+/** Losing the default only means the plain report opens first. */
 export function persistDefaultViewId(id: string | null): void {
-  try {
-    if (id === null) localStorage.removeItem(DEFAULT_KEY)
-    else localStorage.setItem(DEFAULT_KEY, id)
-  } catch {
-    // As above: losing the default only means the plain report opens first.
-  }
+  writeStored(DEFAULT_KEY, id)
 }

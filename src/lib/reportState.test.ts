@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  changedFilterCount,
   defaultReportState,
   parseReportState,
   sameView,
@@ -112,5 +113,29 @@ describe('group by region', () => {
     expect(serializeReportState(grouped, months)).toBe('?group=region')
     expect(parseReportState('?group=nonsense', months).groupBy).toBe('none')
     expect(sameView(viewStateOf(d), viewStateOf(grouped))).toBe(false)
+  })
+})
+
+describe('changedFilterCount', () => {
+  const d = defaultReportState(MONTHS).filters
+
+  it('is zero for the default filters', () => {
+    expect(changedFilterCount(d, MONTHS, ['North', 'South', 'East', 'West'])).toBe(0)
+  })
+
+  it('counts search, dates, regions and categories once each', () => {
+    const changed = {
+      search: 'mill',
+      from: '2024-02',
+      to: '2024-03',
+      regions: ['North' as const],
+      categories: ['Core' as const],
+    }
+    expect(changedFilterCount(changed, MONTHS, ['North', 'South'])).toBe(4)
+  })
+
+  it('counts regions against what the role may see', () => {
+    const southOnly = { ...d, regions: ['South' as const] }
+    expect(changedFilterCount(southOnly, MONTHS, ['South'])).toBe(0)
   })
 })

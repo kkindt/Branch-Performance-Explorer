@@ -1,12 +1,6 @@
 import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { REGIONS, type DataEvent, type Region } from '../data/types.ts'
-import {
-  formatCompact,
-  formatCurrency,
-  formatCurrencyCompact,
-  formatInt,
-  monthLabel,
-} from '../lib/format.ts'
+import { metricFormats, monthLabel } from '../lib/format.ts'
 import type { Metric, RegionSeries } from '../lib/query.ts'
 import { useMediaQuery } from '../hooks/useMediaQuery.ts'
 
@@ -64,8 +58,7 @@ export function RegionLineChart({
   const { step, top } = niceScale(max)
   const x = (i: number) => M.left + (n > 1 ? (i / (n - 1)) * PLOT_W : PLOT_W / 2)
   const y = (v: number) => M.top + PLOT_H - (v / top) * PLOT_H
-  const formatTick = metric === 'revenue' ? formatCurrencyCompact : formatCompact
-  const formatValue = metric === 'revenue' ? formatCurrency : formatInt
+  const { short: formatTick, full: formatValue } = metricFormats(metric)
   const labelEvery = Math.max(1, Math.ceil(n / xLabels))
   const ticks = [0, 1, 2, 3, 4].map((k) => k * step)
 

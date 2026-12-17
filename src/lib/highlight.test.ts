@@ -4,6 +4,8 @@ import {
   describeRule,
   matchesRule,
   parseRule,
+  ruleInEffect,
+  ruleMetricsFor,
   serializeRule,
   type HighlightRule,
 } from './highlight.ts'
@@ -58,5 +60,20 @@ describe('parseRule and serializeRule', () => {
     ]) {
       expect(parseRule(bad)).toBeNull()
     }
+  })
+})
+
+describe('ruleMetricsFor and ruleInEffect', () => {
+  const revenueRule: HighlightRule = { metric: 'revenue', op: 'above', value: 1000 }
+
+  it('drops revenue for roles without it', () => {
+    expect(ruleMetricsFor(false)).not.toContain('revenue')
+    expect(ruleMetricsFor(true)).toContain('revenue')
+  })
+
+  it('ignores a rule on a metric the role cannot use', () => {
+    expect(ruleInEffect(revenueRule, ruleMetricsFor(false))).toBeNull()
+    expect(ruleInEffect(revenueRule, ruleMetricsFor(true))).toBe(revenueRule)
+    expect(ruleInEffect(null, ruleMetricsFor(true))).toBeNull()
   })
 })

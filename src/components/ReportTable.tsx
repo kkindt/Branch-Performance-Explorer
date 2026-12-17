@@ -1,20 +1,22 @@
 import { useId } from 'react'
 import type { Column } from '../lib/columns.ts'
 import type { BranchRow, ColumnKey, RegionGroup, SortDir } from '../lib/query.ts'
+import { countOf } from '../lib/format.ts'
+import type { PageSlice } from '../lib/pagination.ts'
 import { PAGE_SIZES, type PageSize } from '../lib/reportState.ts'
 
 interface Props {
   caption: string
   columns: readonly Column[]
-  rows: readonly BranchRow[]
+  /** The rows on this page, with its position (see `paginate`). */
+  slice: PageSlice<BranchRow>
   total: BranchRow
   totalLabel: string
   sortKey: ColumnKey
   sortDir: SortDir
   onSort(key: ColumnKey): void
-  page: number
-  pageCount: number
   pageSize: PageSize
+  /** Rows across every page. */
   rowCount: number
   onPage(page: number): void
   onPageSize(size: PageSize): void
@@ -29,14 +31,12 @@ interface Props {
 export function ReportTable({
   caption,
   columns,
-  rows,
+  slice,
   total,
   totalLabel,
   sortKey,
   sortDir,
   onSort,
-  page,
-  pageCount,
   pageSize,
   rowCount,
   onPage,
@@ -96,9 +96,7 @@ export function ReportTable({
   )
 
   const sizeId = useId()
-  const perPage = pageSize === 'all' ? Math.max(1, rowCount) : pageSize
-  const first = rowCount === 0 ? 0 : page * perPage + 1
-  const last = Math.min(rowCount, (page + 1) * perPage)
+  const { page, pageCount, first, last } = slice
 
   return (
     <>
@@ -128,13 +126,13 @@ export function ReportTable({
             </tr>
           </thead>
           {groups === null ? (
-            <tbody>{rows.map(branchRowEl)}</tbody>
+            <tbody>{slice.rows.map(branchRowEl)}</tbody>
           ) : (
             groups.map((g) => (
               <tbody key={g.region} className="group">
                 <tr className="group-head">
                   <th scope="rowgroup" colSpan={columns.length}>
-                    {g.region} ({g.rows.length} {g.rows.length === 1 ? 'branch' : 'branches'})
+                    {g.region} ({countOf(g.rows.length, 'branch', 'branches')})
                   </th>
                 </tr>
                 {g.rows.map(branchRowEl)}

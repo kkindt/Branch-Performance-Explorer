@@ -21,6 +21,19 @@ export const RULE_LABELS: Record<RuleMetric, string> = {
 
 export const isRateMetric = (m: RuleMetric) => m === 'onTimeRate' || m === 'returnRate'
 
+/** Metrics a role may flag on: revenue only with the revenue grant. */
+export function ruleMetricsFor(canSeeRevenue: boolean): RuleMetric[] {
+  return RULE_METRICS.filter((m) => m !== 'revenue' || canSeeRevenue)
+}
+
+/** The rule the table applies: one on a metric the role can't use is ignored, so a link can't reveal it. */
+export function ruleInEffect(
+  rule: HighlightRule | null,
+  metrics: readonly RuleMetric[],
+): HighlightRule | null {
+  return rule !== null && metrics.includes(rule.metric) ? rule : null
+}
+
 export function matchesRule(row: BranchRow, rule: HighlightRule): boolean {
   const v = row[rule.metric]
   return rule.op === 'below' ? v < rule.value : v > rule.value

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { countOf } from '../lib/format.ts'
 import {
   RULE_LABELS,
   RULE_METRICS,
@@ -33,7 +34,7 @@ export function HighlightControl({
       ? null
       : flaggedCount === 0
         ? `No branches match "${describeRule(rule)}".`
-        : `${flaggedCount} ${flaggedCount === 1 ? 'branch' : 'branches'} flagged: ${describeRule(rule)}.`
+        : `${countOf(flaggedCount, 'branch', 'branches')} flagged: ${describeRule(rule)}.`
 
   if (readOnly) {
     return status === null ? null : (

@@ -22,3 +22,18 @@ export function monthLabel(month: string, style: 'short' | 'long' = 'short'): st
     ? date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
     : date.toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' })
 }
+
+/** "1 branch", "3 branches". */
+export function countOf(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
+/** Short and full number formats for a chart metric: "$1.2M" and "$1,234,567", or "12K" and "12,345". */
+export function metricFormats(metric: 'revenue' | 'units'): {
+  short: (n: number) => string
+  full: (n: number) => string
+} {
+  return metric === 'revenue'
+    ? { short: formatCurrencyCompact, full: formatCurrency }
+    : { short: formatCompact, full: formatInt }
+}
