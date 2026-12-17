@@ -140,6 +140,24 @@ export function serializeReportState(state: ReportState, months: readonly string
   return query === '' ? '' : `?${query}`
 }
 
+/**
+ * How many filter groups differ from the default (search, dates, regions, categories), for
+ * the folded filters button on phones. Regions count against what the role may see.
+ */
+export function changedFilterCount(
+  filters: Filters,
+  months: readonly string[],
+  scope: readonly Region[],
+): number {
+  const d = defaultReportState(months).filters
+  return [
+    filters.search.trim() !== '',
+    filters.from !== d.from || filters.to !== d.to,
+    scope.some((r) => !filters.regions.includes(r)),
+    filters.categories.length < d.categories.length,
+  ].filter(Boolean).length
+}
+
 export function viewStateOf(state: ReportState): ViewState {
   const { filters, sortKey, sortDir, hidden, pageSize, groupBy, highlight } = state
   return { filters, sortKey, sortDir, hidden, pageSize, groupBy, highlight }

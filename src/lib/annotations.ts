@@ -1,4 +1,4 @@
-import type { DataEvent } from '../data/types.ts'
+import type { Category, DataEvent, Region } from '../data/types.ts'
 import { readStored, writeStored } from './storage.ts'
 
 /**
@@ -51,6 +51,19 @@ export function chartEvents(
   company: readonly CompanyEvent[],
 ): DataEvent[] {
   return [...builtIn, ...company.map(({ month, label }) => ({ month, label }))]
+}
+
+/** Events that belong to what's in view: one tied to a region or category shows only while it's selected. */
+export function eventsInView(
+  events: readonly DataEvent[],
+  regions: readonly Region[],
+  categories: readonly Category[],
+): DataEvent[] {
+  return events.filter(
+    (e) =>
+      (e.region === undefined || regions.includes(e.region)) &&
+      (e.category === undefined || categories.includes(e.category)),
+  )
 }
 
 function looksLikeEvent(value: unknown): value is CompanyEvent {
