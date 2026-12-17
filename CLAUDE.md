@@ -25,9 +25,11 @@ Keep changes small. Run build, lint and tests after each change; all must stay c
 ## Architecture (where things go)
 - `src/data/` row type, seeded generator, mock REST call (`mockApi.ts`), `DataSource` seam (the only place data enters).
 - `src/lib/` pure functions: query (filter, aggregate, sort, series), report state and URL (`reportState.ts`), columns, permissions, formats, CSV, saved views.
-- `src/hooks/`, `src/components/`, `src/App.tsx` (state and layout).
+- `src/hooks/`, `src/components/`, `src/App.tsx` (shell: session, theme, page switch, `TopBar`).
+- `useReportState` (report state, saved view actions, URL) sits in the shell so Settings round trips keep it. `useReportData` derives everything the report shows from rows + state + role. `ReportPage` lays it out with `TrendPanel` and `TablePanel`.
+- Pure helpers go in `src/lib/` with a test: `kpis.ts`, `pagination.ts`, `csv.ts` (`reportCsv`), `storage.ts` (all localStorage access), `list.ts`, `id.ts`, `format.ts` (`countOf`, `metricFormats`).
 - Permissions live in `src/lib/permissions.ts`; a role is a list of grants plus a region scope (row-level).
-- Report state changes go through `update()` in `App.tsx`, which also writes the URL. The role never goes in the URL.
+- Report state changes go through `update()` from `useReportState`, which also writes the URL. The role never goes in the URL.
 
 ## Design rules to keep
 - Permissions shape the data, not just the buttons (Viewer never sees revenue anywhere).
@@ -48,6 +50,7 @@ Write to `claude/session-logs/YYYY-MM-DD.md` in the project files (create if mis
 Summer bell curve for every product line; a new branch (Willow Creek, West) opens 2024-09 with no earlier rows; a new flavor launches in Novelty in 2025-03 with a spike then a lasting lift. Events are in `DATA_EVENTS` in `src/data/generate.ts` and drawn on the trend chart.
 
 ## Next steps
+0. **Refactor pass (PR 9).** App split into shell / report page / panels, derived data in `useReportData`, pure helpers tested (107 tests). Verified by diffing page HTML against main in 16 scenarios. Behavior unchanged except the phone filters fold closes again after a visit to Settings.
 Site review (Claude Doc https://claude.ai/artifact/6jxZYjXtZTLLcqgYkAFsqp) status after PR 5. Done: 1–22. Left: 23 (Kristopher).
 1. **Item 12, branch drill-down: done** (PR 6). Done: `branchDetail()` in `query.ts` (tested), `BranchDetail.tsx` panel with category and month tables, opened from the branch name in the table, focus moves in and back, Escape closes, hides revenue for Viewer, open branch in the URL as `branch=<id>` (`ReportState.branch`, not part of saved views). Trend line above the tables reuses `RegionLineChart` with one series (`RegionSeries.name` = branch, color = region; `label`/`tableNote` props; no end label for a single line).
 2. **Item 14, group by region: done** (PR 5). `groupBy` in `ViewState`, URL `group=region`, saved views, toolbar toggle (`aria-pressed`), one `<tbody>` per region with `scope="rowgroup"` heading and subtotal, pagination off while grouped, CSV includes subtotal lines.

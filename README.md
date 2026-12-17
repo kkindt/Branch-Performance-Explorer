@@ -36,7 +36,7 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 **Permissions filter rows too.** The Regional role manages the South only. Rows from other regions are dropped before anything else runs, so the KPIs, both charts, the totals row, the branch count and the CSV all cover the South alone, and the region filter only offers the South. Switching back to Analyst restores the region selection you had, because the scope is applied when the page computes the report rather than written into your filters.
 
-**The URL is the report.** Every change goes through one `update` function that sets state and rewrites the query string, and the page reads the query string on load. Only values that differ from the default are written, so the plain report keeps a clean URL. Invalid or outdated values fall back to defaults instead of breaking the page. The role is left out on purpose: a link can't grant access. Parsing and writing live in `src/lib/reportState.ts` and are unit tested.
+**The URL is the report.** Every change goes through one `update` function (`src/hooks/useReportState.ts`) that sets state and rewrites the query string, and the page reads the query string on load. Only values that differ from the default are written, so the plain report keeps a clean URL. Invalid or outdated values fall back to defaults instead of breaking the page. The role is left out on purpose: a link can't grant access. Parsing and writing live in `src/lib/reportState.ts` and are unit tested.
 
 **Saved views behave like a product feature.** Whether the applied view has changed is derived by comparing it with what's on screen, not tracked with flags, so undoing a change by hand clears the "Changed" tag on its own. Names are checked for duplicates ignoring case and spacing. A link always wins over the default view, so a shared link opens what the sender saw.
 
@@ -53,6 +53,8 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 **Loading and errors are real states.** Data comes through a mock REST call (`src/data/mockApi.ts`) that waits like a network request and returns rows through a JSON round-trip. In the demo, add `?demo=slow` to the URL to see the loading state, or `?demo=error` to see the error state with a Try again button (an error boundary that clears the failed request).
 
 **Live mode is a seam, not security.** Everything that decides who is using the page and how lives in `src/lib/appMode.ts` as a `Session` (mode, role, and whether the build fixed it). In the browser the lock is a demonstration: it's kept in local storage, like saved views, and the switch in Settings turns it off, so it shows how the page behaves for one role rather than stopping anyone. A build with `VITE_APP_MODE=live` and `VITE_APP_ROLE=viewer` (or any role) starts live and leaves the Live mode switch out of Settings, and a missing or unknown role falls back to Viewer, the least access. In a real client setup, the role would come from sign-in through the same `Session` seam, and the server would enforce the row and column limits too. The live page keeps a one-line "Sample data" footer while the data is placeholder data, so invented figures never look real; it goes away when a real `DataSource` is plugged in. Session parsing is unit tested, and the smoke check goes live as a Viewer and checks the page no longer says "demo" or shows revenue, that the role picker is locked, and that turning the switch off unlocks it.
+
+**Readable layers.** The page reads top to bottom: `App.tsx` holds who is looking (session, theme, page); `useReportState` holds what they asked for (report state, saved views, URL); `useReportData` derives everything shown from the rows, that state and the role, in data order (scope, filters, branch rows, then KPIs, table, charts, drill-down); `ReportPage` lays it out. Logic that can be a pure function is one, in `src/lib/`, with a test next to it. A refactor pass (PR 9) checked this split against the previous build: the page HTML, title, URL and focus matched in 16 scenarios across roles, live mode, grouping, flags, drill-down and phone width, and CSV exports matched byte for byte.
 
 **One seam for data.** The UI only knows about `DataSource` in `src/data/source.ts`. Swapping the placeholder for a REST endpoint, a CSV import or a database view means returning `Row[]` from one function. Everything downstream (filtering, aggregation, charts) is pure functions in `src/lib/query.ts`.
 
@@ -95,12 +97,15 @@ GitHub Actions runs lint, tests and build, then the smoke check, on every pull r
 
 ```
 src/
-  data/        row type, seeded generator, DataSource seam
-  lib/         query (filter, aggregate, sort), report state and URL, columns, permissions,
-               demo or live session, formats, CSV, saved views
-  hooks/       saved views, company events, media query
-  components/  filters, KPIs, charts, table, settings page, column picker, saved views
-  App.tsx      state and layout
+  data/        row type, seeded generator, mock REST call, DataSource seam
+  lib/         pure, unit-tested logic: query (filter, aggregate, sort), report state and URL,
+               KPIs, pagination, columns, permissions, highlight rules, chart events,
+               demo or live session, theme, formats, CSV, saved views, guarded local storage
+  hooks/       report state and saved views (the one `update`), derived report data,
+               company events, theme, page, media query
+  components/  ReportPage (with TrendPanel and TablePanel), SettingsPage, TopBar, filters,
+               KPIs, charts, table, drill-down, column picker, saved views
+  App.tsx      shell: session, theme, page switch, top bar
 ```
 
 ## Ideas for next steps
