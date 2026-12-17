@@ -1,4 +1,5 @@
 import { ROLES, type Role } from './permissions.ts'
+import { readStored, writeStored } from './storage.ts'
 
 /**
  * Demo mode lets anyone try every role. Live mode is how the app would run for a client:
@@ -68,29 +69,13 @@ const buildSettings: BuildSettings = {
   role: import.meta.env?.VITE_APP_ROLE,
 }
 
-/** Storage can be blocked, so every access is guarded. */
-export function loadSession(): Session {
-  let stored: string | null = null
-  try {
-    stored = localStorage.getItem(STORAGE_KEY)
-  } catch {
-    // No storage: the demo still works.
-  }
-  return resolveSession(buildSettings, stored)
-}
+/** Without storage the demo still works, and a live lock lasts until the page reloads. */
+export const loadSession = (): Session => resolveSession(buildSettings, readStored(STORAGE_KEY))
 
 export function persistLive(role: Role): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, serializeSession(role))
-  } catch {
-    // Without storage the lock lasts until the page reloads.
-  }
+  writeStored(STORAGE_KEY, serializeSession(role))
 }
 
 export function clearLive(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // Nothing stored, nothing to clear.
-  }
+  writeStored(STORAGE_KEY, null)
 }

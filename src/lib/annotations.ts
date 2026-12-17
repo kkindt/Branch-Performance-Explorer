@@ -1,4 +1,5 @@
 import type { DataEvent } from '../data/types.ts'
+import { readStored, writeStored } from './storage.ts'
 
 /**
  * A company event an Admin adds to the trend chart, e.g. "Spring promo starts".
@@ -75,19 +76,9 @@ export function parseEvents(raw: string | null): CompanyEvent[] {
   }
 }
 
-/** Storage can be blocked or full, so every access is guarded. */
-export function loadEvents(): CompanyEvent[] {
-  try {
-    return parseEvents(localStorage.getItem(STORAGE_KEY))
-  } catch {
-    return []
-  }
-}
+export const loadEvents = (): CompanyEvent[] => parseEvents(readStored(STORAGE_KEY))
 
+/** Events are a demo convenience; if storage refuses, the chart still has the built-in ones. */
 export function persistEvents(events: readonly CompanyEvent[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(events))
-  } catch {
-    // Events are a demo convenience; the chart still works with the built-in ones.
-  }
+  writeStored(STORAGE_KEY, JSON.stringify(events))
 }
