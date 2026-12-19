@@ -169,7 +169,7 @@ export function ReportTable({
             </select>
           )}
           {groups === null && pageCount > 1 && (
-            <>
+            <div className="pager-nav">
               <button
                 type="button"
                 className="btn-quiet"
@@ -186,7 +186,7 @@ export function ReportTable({
               >
                 Next
               </button>
-            </>
+            </div>
           )}
         </div>
       </nav>
