@@ -15,7 +15,7 @@ interface Props {
   onClose(): void
 }
 
-/** Drill-down for one branch: a monthly trend line, then category mix and month by month, as tables. */
+/** Drill-down for one branch: trend line and category mix, beside the month by month table. */
 export function BranchDetail({
   branch,
   region,
@@ -50,40 +50,41 @@ export function BranchDetail({
       {months.length === 0 ? (
         <p>No rows for this branch in the selected range. Widen the dates or filters to see it.</p>
       ) : (
-        <>
-          {months.length > 1 && (
-            <div className="detail-chart">
-              <RegionLineChart
-                months={months.map((m) => m.key)}
-                series={[
-                  {
-                    region,
-                    name: branch,
-                    values: months.map((m) => (metric === 'revenue' ? m.revenue : m.units)),
-                  },
-                ]}
-                metric={metric}
-                label={`Monthly ${metric} for ${branch}`}
-                tableNote="The month by month table below holds the same numbers."
-              />
-            </div>
-          )}
-          <div className="detail-grid">
+        <div className="detail-grid">
+          <div className="detail-main">
+            {months.length > 1 && (
+              <div className="detail-chart">
+                <RegionLineChart
+                  months={months.map((m) => m.key)}
+                  series={[
+                    {
+                      region,
+                      name: branch,
+                      values: months.map((m) => (metric === 'revenue' ? m.revenue : m.units)),
+                    },
+                  ]}
+                  metric={metric}
+                  label={`Monthly ${metric} for ${branch}`}
+                  tableNote="The month by month table holds the same numbers."
+                />
+              </div>
+            )}
             <SliceTable
               caption="By product category"
               keyLabel="Category"
               slices={categories}
               showRevenue={showRevenue}
             />
-            <SliceTable
-              caption="Month by month"
-              keyLabel="Month"
-              slices={months}
-              showRevenue={showRevenue}
-              formatKey={(k) => monthLabel(k, 'long')}
-            />
           </div>
-        </>
+          <SliceTable
+            className="detail-months"
+            caption="Month by month"
+            keyLabel="Month"
+            slices={months}
+            showRevenue={showRevenue}
+            formatKey={(k) => monthLabel(k, 'long')}
+          />
+        </div>
       )}
     </section>
   )
@@ -95,15 +96,17 @@ function SliceTable({
   slices,
   showRevenue,
   formatKey = (k) => k,
+  className = '',
 }: {
   caption: string
   keyLabel: string
   slices: readonly BranchSlice[]
   showRevenue: boolean
   formatKey?: (key: string) => string
+  className?: string
 }) {
   return (
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
+    <div className={`table-scroll ${className}`.trim()} tabIndex={0} role="region" aria-label={caption}>
       <table>
         <caption>{caption}</caption>
         <thead>
