@@ -16,10 +16,13 @@ interface Props {
   tableNote?: string
 }
 
-/** Wide layout, and a narrower, taller one for phones so text and lines aren't shrunk to a sliver. */
+/**
+ * Wide layout, and a narrower, taller one for phones so text and lines aren't shrunk to a sliver.
+ * `lane` is the height of one event label; the labels stack above the plot, clear of the lines.
+ */
 const LAYOUTS = {
-  wide: { W: 720, H: 300, M: { top: 12, right: 56, bottom: 36, left: 52 }, xLabels: 6 },
-  compact: { W: 400, H: 300, M: { top: 12, right: 50, bottom: 34, left: 50 }, xLabels: 4 },
+  wide: { W: 720, H: 300, M: { top: 12, right: 56, bottom: 36, left: 52 }, xLabels: 6, lane: 16 },
+  compact: { W: 400, H: 300, M: { top: 12, right: 50, bottom: 34, left: 50 }, xLabels: 4, lane: 20 },
 } as const
 
 const nameOf = (s: RegionSeries) => s.name ?? s.region
@@ -49,7 +52,20 @@ export function RegionLineChart({
   const [active, setActive] = useState<number | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const compact = useMediaQuery('(max-width: 640px)')
-  const { W, H, M, xLabels } = LAYOUTS[compact ? 'compact' : 'wide']
+  const layout = LAYOUTS[compact ? 'compact' : 'wide']
+  const { W, xLabels, lane } = layout
+
+  // In month order, so a label that reads rightwards never sits on a later event's line.
+  const markers = events
+    .map((e) => ({ ...e, index: months.indexOf(e.month) }))
+    .filter((e) => e.index >= 0)
+    .sort((a, b) => a.index - b.index)
+  const eventsAt = (i: number) => markers.filter((e) => e.index === i).map((e) => e.label)
+
+  // Event labels add height above the plot instead of taking it from the plot.
+  const labelBand = markers.length * lane
+  const H = layout.H + labelBand
+  const M = { ...layout.M, top: layout.M.top + labelBand }
   const PLOT_W = W - M.left - M.right
   const PLOT_H = H - M.top - M.bottom
 
@@ -76,11 +92,6 @@ export function RegionLineChart({
   }
   const overflow = endLabels.length > 0 ? endLabels[endLabels.length - 1].y - (M.top + PLOT_H) : 0
   if (overflow > 0) for (const l of endLabels) l.y -= overflow
-
-  const markers = events
-    .map((e) => ({ ...e, index: months.indexOf(e.month) }))
-    .filter((e) => e.index >= 0)
-  const eventsAt = (i: number) => markers.filter((e) => e.index === i).map((e) => e.label)
 
   function describe(i: number): string {
     const parts = series.map((s) => `${nameOf(s)} ${formatValue(s.values[i])}`)
@@ -167,11 +178,11 @@ export function RegionLineChart({
             const right = x(e.index) / W > 0.6
             return (
               <g key={`${e.month}-${e.label}`} className="event-marker">
-                <line x1={x(e.index)} x2={x(e.index)} y1={M.top} y2={M.top + PLOT_H} />
+                <line x1={x(e.index)} x2={x(e.index)} y1={k * lane} y2={M.top + PLOT_H} />
                 <text
                   x={x(e.index) + (right ? -6 : 6)}
-                  y={M.top}
-                  dy={`${0.9 + k * 1.3}em`}
+                  y={k * lane}
+                  dy="0.9em"
                   textAnchor={right ? 'end' : 'start'}
                 >
                   {e.label}

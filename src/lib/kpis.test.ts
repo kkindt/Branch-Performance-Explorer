@@ -60,4 +60,18 @@ describe('buildKpis', () => {
     })
     expect(kpis.every((k) => k.change === undefined)).toBe(true)
   })
+
+  it('says there is no data for rates, not 0.0%, when nothing matches', () => {
+    const kpis = buildKpis({
+      ...base,
+      branchCount: 0,
+      total: total({ revenue: 0, units: 0, onTimeRate: 0, returnRate: 0 }),
+      previous: total(),
+      previousMonths: 3,
+      showRevenue: true,
+    })
+    expect(kpis.map((k) => k.value)).toEqual(['$0', '0', 'No data', 'No data', '0'])
+    expect(kpis[2].change).toBeUndefined()
+    expect(kpis[3].change).toBeUndefined()
+  })
 })

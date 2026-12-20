@@ -9,7 +9,11 @@
   --hair: #d3dce1;
   --grid: #e7e7e7;
   --axis: #c2c2c2;
+  /* Edges of fields and filter chips: 3:1 or better on every surface. Chart axes stay lighter. */
+  --field: #74838d;
+  --edge-shadow: rgb(0 0 0 / 0.18);
   --accent: #0b5a76;
+  --accent-strong: #084459;
   --accent-ink: #ffffff;
   --accent-wash: #e1eef3;
   --focus: #0b5a76;
@@ -32,7 +36,10 @@
   --hair: #2c363d;
   --grid: #303030;
   --axis: #474747;
+  --field: #777777;
+  --edge-shadow: rgb(0 0 0 / 0.6);
   --accent: #6cc4e0;
+  --accent-strong: #93d6eb;
   --accent-ink: #06222d;
   --accent-wash: #18262d;
   --focus: #6cc4e0;
@@ -184,7 +191,8 @@ h2[tabindex='-1']:focus {
 .data-note {
   max-width: 80ch;
   padding: 8px 12px;
-  border-left: 3px solid var(--accent);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
   background: var(--accent-wash);
   font-size: 0.9rem;
 }
@@ -203,6 +211,7 @@ h2[tabindex='-1']:focus {
     display: block;
     width: 100%;
     text-align: left;
+    white-space: normal;
   }
   .controls:not(.open) {
     display: none;
@@ -399,13 +408,13 @@ h1[tabindex='-1']:focus {
 }
 
 .switch input:checked::before {
-  left: 19px;
+  transform: translateX(16px);
   background: var(--accent-ink);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .switch input::before {
-    transition: left 120ms ease;
+    transition: transform 120ms ease;
   }
 }
 
@@ -506,11 +515,12 @@ legend {
 
 input[type='search'],
 input[type='text'],
+input[type='number'],
 select {
   font: inherit;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   border-radius: 6px;
   padding: 6px 10px;
   min-height: 34px;
@@ -548,7 +558,7 @@ fieldset.chips {
   align-items: center;
   gap: 6px;
   padding: 3px 12px 3px 10px;
-  border: 1px solid var(--axis);
+  border: 1px solid var(--field);
   border-radius: 999px;
   color: var(--ink);
   font-size: 0.85rem;
@@ -598,6 +608,13 @@ fieldset.chips {
   border-radius: 6px;
   padding: 6px 14px;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn:hover,
+.btn:active {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
 }
 
 .btn-quiet {
@@ -606,10 +623,15 @@ fieldset.chips {
   border: 1px solid var(--axis);
   border-radius: 6px;
   padding: 6px 12px;
+  white-space: nowrap;
 }
 
 .btn-quiet:hover:not(:disabled) {
   background: var(--accent-wash);
+}
+
+.btn-quiet:active:not(:disabled) {
+  background: var(--hair);
 }
 
 .btn-quiet:disabled {
@@ -897,6 +919,7 @@ fieldset.chips {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -906,7 +929,7 @@ fieldset.chips {
   border-radius: 4px;
   background:
     linear-gradient(to left, var(--surface) 40%, transparent) right / 32px 100% no-repeat local,
-    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.18), transparent) right / 12px 100% no-repeat
+    radial-gradient(farthest-side at 100% 50%, var(--edge-shadow), transparent) right / 12px 100% no-repeat
       scroll;
 }
 
@@ -976,8 +999,9 @@ tfoot td {
   text-align: inherit;
 }
 
+/* The arrow goes before a number heading, so the label ends where its figures end. */
 th.num .sort {
-  justify-content: flex-end;
+  flex-direction: row-reverse;
 }
 
 .sort:hover {
@@ -1001,8 +1025,10 @@ th.num .sort {
   font-size: 0.9rem;
 }
 
-.pager-buttons {
+.pager-buttons,
+.pager-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -1093,6 +1119,7 @@ th.num .sort {
 }
 
 .btn-quiet[aria-pressed='true'] {
+  background: var(--accent-wash);
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
@@ -1143,6 +1170,17 @@ th.num .sort {
   gap: 16px;
 }
 
+/* These headings have no sort button to pad them, so they take the cells' padding. */
+.detail-grid thead th {
+  padding: 9px 12px;
+}
+
+.detail-grid caption {
+  padding: 0 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
 /* Group by region: a heading row and a subtotal per region */
 tbody.group tr.group-head th {
   padding-top: 16px;
@@ -1163,11 +1201,6 @@ tbody.group tr.subtotal th,
 tbody.group tr.subtotal td {
   border-top: 1px solid var(--ink-2);
   font-weight: 650;
-}
-
-button[aria-pressed='true'].btn-quiet {
-  background: var(--accent-wash);
-  border-color: var(--ink);
 }
 
 /* Highlight rules: flagged rows carry an icon and the word "Flagged", not only a tint */

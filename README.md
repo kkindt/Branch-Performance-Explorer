@@ -19,7 +19,7 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 ## What it shows
 
 - **Filters:** branch search, date range, region and product category. Selections apply to every number on the page. On a phone, filters and saved views fold behind one button (which says how many filters are on), so the numbers come first.
-- **KPIs, trend and leaders:** headline totals with the change against the previous period, a monthly line chart by region, and the top branches as bars. On a phone the line chart switches to a narrower, taller layout so its text stays readable.
+- **KPIs, trend and leaders:** headline totals with the change against the previous period (rates say "No data" when nothing matches, not 0.0%), a monthly line chart by region with event labels above the plot, and the top branches as bars. On a phone the line chart switches to a narrower, taller layout so its text stays readable.
 - **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. **Group by region** adds a heading and a subtotal for each region (in the table and the CSV) and shows every row, so a group is never split across pages. **Flag rows** (Analyst and Admin) marks branches that match a rule such as "On-time delivery below 90%" with a flag icon and the word Flagged, not only a tint, and says how many matched. The branch name stays in view when the table scrolls sideways on a phone.
 - **Branch drill-down:** select a branch name in the table to see its monthly trend line (same chart, keyboard and tooltip as the main trend, colored by the branch's region), its product category mix and month-by-month figures, with the same filters, role and permissions. Focus moves to the detail and back to the table when you close it (Escape works too), and the open branch is part of the link.
 - **Shareable links:** filters, sort, columns, page, rows per page, grouping, the flag rule and the open branch live in the URL, so a reload keeps your place and a link opens the same report.
@@ -70,14 +70,15 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 ## Accessibility
 
-- A `main` landmark and a skip link to the branch table. An axe-core scan (WCAG 2.2 AA plus best practices) reports no issues at desktop or phone width, for every role. CI repeats that scan on every pull request (`scripts/smoke.mjs`), along with a check for console errors and horizontal scroll at phone width.
+- A `main` landmark and a skip link to the branch table. An axe-core scan (WCAG 2.2 AA plus best practices) reports no issues at desktop width and at 390px and 320px phone widths, for every role. CI repeats that scan on every pull request (`scripts/smoke.mjs`), along with a check for console errors and horizontal scroll at phone width.
 - Semantic table with a caption, `scope`, and `aria-sort` on sortable headers.
 - Everything works from the keyboard. The line chart takes focus and reads one month at a time with the arrow keys, announced through a live region.
 - Visible focus rings, labelled form controls, and grouped checkboxes with legends. Selected filter chips carry a check mark, so their state doesn't rest on color alone.
 - The Columns menu closes with Escape or a click outside and returns focus to its button.
 - Light and dark themes follow the system setting until a choice is made in Settings; a tiny inline script applies the theme before the first paint, so a dark page never flashes light. The theme switch is a checkbox with `role="switch"`, so keyboard and screen reader support come from the browser. Reduced-motion is respected.
 - Report and Settings are pages in the URL hash (`#settings`), so links, Back and reload work. Moving between them moves focus to the new page heading and updates the tab title. The smoke check scans Settings and the dark theme too.
-- Layout holds at phone width with no horizontal page scroll. The table scrolls inside its own region, with a sticky branch column and an edge shadow that shows there's more to the right.
+- Field and filter chip borders have at least 3:1 contrast in both themes (their own `--field` token, so chart axes can stay light).
+- Layout holds down to 320px with no horizontal page scroll. The table scrolls inside its own region, with a sticky branch column and an edge shadow that shows there's more to the right.
 
 ## Run it
 

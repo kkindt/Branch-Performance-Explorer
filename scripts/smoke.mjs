@@ -1,5 +1,5 @@
 // Browser smoke check: loads the built app (served by `vite preview`), runs axe-core
-// against WCAG 2.2 AA at desktop and phone width and as each role, and fails on any
+// against WCAG 2.2 AA at desktop and two phone widths and as each role, and fails on any
 // violation, console error or horizontal scroll at phone width. Also checks Live mode as a Viewer.
 // Usage: npm run build && npx vite preview --port 4173 & npm run smoke
 import { readFileSync } from 'node:fs'
@@ -13,6 +13,7 @@ const ROLES = ['Viewer', 'Regional', 'Analyst', 'Admin']
 const SIZES = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'phone', width: 390, height: 844 },
+  { name: 'small phone', width: 320, height: 700 },
 ]
 
 const failures = []
@@ -27,7 +28,7 @@ async function scan(page, size, label, errors) {
     failures.push(`${label}: axe ${v.id} (${v.impact}) on ${v.nodes.length} node(s): ${v.help}`)
   }
   for (const e of errors) failures.push(`${label}: console error: ${e}`)
-  if (size.name === 'phone') {
+  if (size.width < 640) {
     const scrollW = await page.evaluate(() => document.documentElement.scrollWidth)
     if (scrollW > size.width) failures.push(`${label}: horizontal scroll (${scrollW}px wide)`)
   }
@@ -60,6 +61,12 @@ for (const size of SIZES) {
     await pickRole(page, role)
     await page.waitForTimeout(200)
     await scan(page, size, `${size.name} / ${role}`, errors)
+    // The Columns menu opens leftwards from its button; it must stay on the screen.
+    await page.locator('.menu summary').click()
+    const menu = await page.locator('.menu-body').boundingBox()
+    if (menu === null || menu.x < 0 || menu.x + menu.width > size.width) {
+      failures.push(`${size.name} / ${role}: Columns menu runs off the screen`)
+    }
     await page.close()
   }
 

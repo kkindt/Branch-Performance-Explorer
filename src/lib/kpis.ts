@@ -32,12 +32,14 @@ export function buildKpis({
   showRevenue,
 }: KpiInput): Kpi[] {
   const label = previousPeriodLabel(previousMonths)
+  // With no units there is no rate: 0.0% would read as a terrible result, not a missing one.
+  const hasRates = total.units > 0
   // A previous period with no units has nothing meaningful to compare against.
   const change = (
     key: 'revenue' | 'units' | 'onTimeRate' | 'returnRate',
     kind: 'amount' | 'rate',
   ) =>
-    previous === null || previous.units === 0
+    previous === null || previous.units === 0 || (kind === 'rate' && !hasRates)
       ? undefined
       : (describeChange(total[key], previous[key], kind, label) ?? undefined)
 
@@ -54,12 +56,12 @@ export function buildKpis({
     { label: 'Units', value: formatCompact(total.units), change: change('units', 'amount') },
     {
       label: 'On-time delivery',
-      value: formatPercent(total.onTimeRate),
+      value: hasRates ? formatPercent(total.onTimeRate) : 'No data',
       change: change('onTimeRate', 'rate'),
     },
     {
       label: 'Return rate',
-      value: formatPercent(total.returnRate),
+      value: hasRates ? formatPercent(total.returnRate) : 'No data',
       change: change('returnRate', 'rate'),
     },
     { label: 'Branches in view', value: String(branchCount) },

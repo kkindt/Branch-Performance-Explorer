@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Agent skills installed on this machine only
+.claude/skills/
+skills-lock.json
