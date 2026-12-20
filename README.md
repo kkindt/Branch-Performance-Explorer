@@ -8,22 +8,22 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 **All data is synthetic.** The 25 branches, regions and figures are invented and generated in the browser from a fixed seed. No company data or code is used anywhere in this project.
 
-![The report for 2025: filters, KPIs with change against the previous year, trend chart by region and top branches](docs/screenshot.png)
+![The report for 2025: saved views menu, filters, KPIs with change against the previous year, trend chart by region and top branches](docs/screenshot.png)
 
 ## Try it in 30 seconds
 
-1. **Switch to Viewer** (top right). Revenue disappears from the KPIs, charts, table and CSV, not just the buttons. Then try **Regional**: every number shrinks to the South.
-2. **Save a view.** As Analyst, filter to one region, sort a column, and save it with a name. Change a filter and the view is marked "Changed"; update or revert it.
+1. **Switch to Viewer** (in Settings, or Change role in the note at the top). Revenue disappears from the KPIs, charts, table and CSV, not just the buttons. Then try **Regional**: every number shrinks to the South.
+2. **Save a view.** As Analyst, filter to one region, sort a column, then open **Saved views** next to the title and save it with a name. Change a filter and the view is marked "Changed"; update or revert it.
 3. **Export CSV or share the link.** The URL holds the whole report, so a reload or a pasted link opens the same view.
 
 ## What it shows
 
-- **Filters:** branch search, date range, region and product category. Selections apply to every number on the page. On a phone, filters and saved views fold behind one button (which says how many filters are on), so the numbers come first.
+- **Filters:** branch search, date range, region and product category. Selections apply to every number on the page. On a wide screen they fit in two rows, so the KPIs and charts start on the first screen. On a phone they fold behind one button (which says how many are on), so the numbers come first.
 - **KPIs, trend and leaders:** headline totals with the change against the previous period (rates say "No data" when nothing matches, not 0.0%), a monthly line chart by region with event labels above the plot, and the top branches as bars. On a phone the line chart switches to a narrower, taller layout so its text stays readable.
 - **Report table:** sortable, column-toggleable, paginated (8, 25 or all rows), with a totals row and CSV export. **Group by region** adds a heading and a subtotal for each region (in the table and the CSV) and shows every row, so a group is never split across pages. **Flag rows** (Analyst and Admin) marks branches that match a rule such as "On-time delivery below 90%" with a flag icon and the word Flagged, not only a tint, and says how many matched. The branch name stays in view when the table scrolls sideways on a phone.
-- **Branch drill-down:** select a branch name in the table to see its monthly trend line (same chart, keyboard and tooltip as the main trend, colored by the branch's region), its product category mix and month-by-month figures, with the same filters, role and permissions. Focus moves to the detail and back to the table when you close it (Escape works too), and the open branch is part of the link.
+- **Branch drill-down:** select a branch name in the table and its detail opens above the table, in view however many rows are showing: its monthly trend line (same chart, keyboard and tooltip as the main trend, colored by the branch's region) and product category mix, beside its month-by-month figures (a long date range scrolls inside that table), with the same filters, role and permissions. Focus moves to the detail and back to the table when you close it (Escape works too), and the open branch is part of the link.
 - **Shareable links:** filters, sort, columns, page, rows per page, grouping, the flag rule and the open branch live in the URL, so a reload keeps your place and a link opens the same report.
-- **Saved views:** name a combination of filters, sort, columns, rows per page, grouping and the flag rule. The applied view is marked, shows when you've changed it, and can be updated, reverted, renamed or set to open by default (stored in the browser).
+- **Saved views:** name a combination of filters, sort, columns, rows per page, grouping and the flag rule. They live in a menu next to the page title; its button names the applied view and shows when you've changed it. A view can be updated, reverted, renamed or set to open by default (stored in the browser).
 - **Print or save PDF:** prints the current view through the browser's print dialog, which also offers Save as PDF. Print styles drop the controls, switch to light colors, stack the charts on the first page and put the table after them, and add a line listing the filters and role in effect.
 - **Company events (Admin):** an Admin can mark events such as a promotion or a price change on the trend chart, by month, and remove them. Every role sees them. They're kept in the browser, like saved views.
 - **Settings:** a Settings tab next to Report holds the role picker (Viewer, Regional, Analyst or Admin, to see permissions change what is visible and allowed), a dark theme switch, and the Live mode switch. The theme starts from the system setting and a choice is kept in the browser. The placeholder-data note under the tabs names the current role and links to Settings.
@@ -70,11 +70,11 @@ An interactive report for a multi-branch operation, built with React 19 and Type
 
 ## Accessibility
 
-- A `main` landmark and a skip link to the branch table. An axe-core scan (WCAG 2.2 AA plus best practices) reports no issues at desktop width and at 390px and 320px phone widths, for every role. CI repeats that scan on every pull request (`scripts/smoke.mjs`), along with a check for console errors and horizontal scroll at phone width.
+- A `main` landmark and a skip link to the branch table. An axe-core scan (WCAG 2.2 AA plus best practices) reports no issues at desktop width and at 390px and 320px phone widths, for every role. CI repeats that scan on every pull request (`scripts/smoke.mjs`), along with the open saved views menu and drill-down, console errors, horizontal scroll at phone width, and menus that run off the screen.
 - Semantic table with a caption, `scope`, and `aria-sort` on sortable headers.
 - Everything works from the keyboard. The line chart takes focus and reads one month at a time with the arrow keys, announced through a live region.
 - Visible focus rings, labelled form controls, and grouped checkboxes with legends. Selected filter chips carry a check mark, so their state doesn't rest on color alone.
-- The Columns menu closes with Escape or a click outside and returns focus to its button.
+- The Columns and Saved views menus close with Escape or a click outside, and Escape returns focus to the button.
 - Light and dark themes follow the system setting until a choice is made in Settings; a tiny inline script applies the theme before the first paint, so a dark page never flashes light. The theme switch is a checkbox with `role="switch"`, so keyboard and screen reader support come from the browser. Reduced-motion is respected.
 - Report and Settings are pages in the URL hash (`#settings`), so links, Back and reload work. Moving between them moves focus to the new page heading and updates the tab title. The smoke check scans Settings and the dark theme too.
 - Field and filter chip borders have at least 3:1 contrast in both themes (their own `--field` token, so chart axes can stay light).

@@ -3,7 +3,7 @@ import type { Row } from '../data/types.ts'
 import { useReportData } from '../hooks/useReportData.ts'
 import type { SavedViewActions } from '../hooks/useReportState.ts'
 import { downloadCsv, reportCsv } from '../lib/csv.ts'
-import { countOf, monthLabel } from '../lib/format.ts'
+import { monthLabel } from '../lib/format.ts'
 import { toggleItem } from '../lib/list.ts'
 import { ROLE_LABELS, can, type Role } from '../lib/permissions.ts'
 import type { ColumnKey, Filters } from '../lib/query.ts'
@@ -28,7 +28,7 @@ interface Props {
   headingRef: Ref<HTMLHeadingElement>
 }
 
-/** The report: masthead, filters and saved views, KPIs, charts, the branch table and the drill-down. */
+/** The report: masthead with saved views, filters, KPIs, charts, the drill-down and the branch table. */
 export function ReportPage({ rows, months, role, report, update, views, headingRef }: Props) {
   const data = useReportData(rows, months, report, role)
   const { filters, hidden, groupBy } = report
@@ -73,36 +73,6 @@ export function ReportPage({ rows, months, role, report, update, views, headingR
             {branchRows.length} of {data.branchTotal} branches.
           </p>
         </div>
-        {/* Only on paper: what the screen shows in the filter controls, which don't print. */}
-        <p className="print-only print-summary">
-          Regions: {activeFilters.regions.join(', ') || 'none'}. Categories:{' '}
-          {filters.categories.join(', ') || 'none'}.
-          {filters.search.trim() !== '' && ` Branch name contains "${filters.search.trim()}".`}{' '}
-          Viewing as {ROLE_LABELS[role]}. Opened {openedOn}.
-        </p>
-      </div>
-      {/* On wider screens this button is hidden and the controls always show. */}
-      <button
-        type="button"
-        className="btn-quiet controls-toggle"
-        aria-expanded={controlsOpen}
-        aria-controls="report-controls"
-        onClick={() => setControlsOpen((o) => !o)}
-      >
-        {controlsOpen ? 'Hide filters and saved views' : 'Show filters and saved views'}
-        {changedFilters > 0 && (
-          <span className="muted"> ({countOf(changedFilters, 'filter', 'filters')} on)</span>
-        )}
-      </button>
-
-      <div id="report-controls" className={`controls${controlsOpen ? ' open' : ''}`}>
-        <FilterBar
-          filters={filters}
-          months={months}
-          regionOptions={scope}
-          onChange={updateFilters}
-          onReset={resetFilters}
-        />
         <SavedViews
           views={views.list}
           defaultId={views.defaultId}
@@ -116,6 +86,36 @@ export function ReportPage({ rows, months, role, report, update, views, headingR
           onRename={views.rename}
           onSetDefault={views.setDefault}
           onDelete={views.remove}
+        />
+        {/* Only on paper: what the screen shows in the filter controls, which don't print. */}
+        <p className="print-only print-summary">
+          Regions: {activeFilters.regions.join(', ') || 'none'}. Categories:{' '}
+          {filters.categories.join(', ') || 'none'}.
+          {filters.search.trim() !== '' && ` Branch name contains "${filters.search.trim()}".`}{' '}
+          Viewing as {ROLE_LABELS[role]}. Opened {openedOn}.
+        </p>
+      </div>
+      {/* On wider screens this button is hidden and the filters always show. */}
+      <button
+        type="button"
+        className="btn-quiet controls-toggle"
+        aria-expanded={controlsOpen}
+        aria-controls="report-controls"
+        onClick={() => setControlsOpen((o) => !o)}
+      >
+        {controlsOpen ? 'Hide filters' : 'Show filters'}
+        {changedFilters > 0 && (
+          <span className="muted"> ({changedFilters} on)</span>
+        )}
+      </button>
+
+      <div id="report-controls" className={`controls${controlsOpen ? ' open' : ''}`}>
+        <FilterBar
+          filters={filters}
+          months={months}
+          regionOptions={scope}
+          onChange={updateFilters}
+          onReset={resetFilters}
         />
       </div>
 
@@ -156,6 +156,22 @@ export function ReportPage({ rows, months, role, report, update, views, headingR
             </section>
           </div>
 
+          {/* Above the table, so it opens in view however many rows the table shows. */}
+          {data.detail !== null && (
+            <BranchDetail
+              branch={data.detail.row.branch}
+              region={data.detail.row.region}
+              months={data.detail.months}
+              categories={data.detail.categories}
+              showRevenue={canSeeRevenue}
+              metric={activeMetric}
+              onClose={() => {
+                update({ branch: null })
+                document.getElementById('table-heading')?.focus()
+              }}
+            />
+          )}
+
           <TablePanel
             data={data}
             filters={filters}
@@ -177,21 +193,6 @@ export function ReportPage({ rows, months, role, report, update, views, headingR
             onPageSize={(size) => update({ pageSize: size, page: 0 })}
             onOpenBranch={(id) => update({ branch: id })}
           />
-
-          {data.detail !== null && (
-            <BranchDetail
-              branch={data.detail.row.branch}
-              region={data.detail.row.region}
-              months={data.detail.months}
-              categories={data.detail.categories}
-              showRevenue={canSeeRevenue}
-              metric={activeMetric}
-              onClose={() => {
-                update({ branch: null })
-                document.getElementById('table-heading')?.focus()
-              }}
-            />
-          )}
         </>
       )}
     </>

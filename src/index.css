@@ -144,7 +144,6 @@ ul {
 /* Grid items default to min-width: auto, which lets a wide table stretch the page. */
 .shell > *,
 .shell-main > *,
-.controls > *,
 .charts > * {
   min-width: 0;
 }
@@ -197,11 +196,6 @@ h2[tabindex='-1']:focus {
   font-size: 0.9rem;
 }
 
-.controls {
-  display: grid;
-  gap: 16px;
-}
-
 .controls-toggle {
   display: none;
 }
@@ -224,10 +218,6 @@ h2[tabindex='-1']:focus {
 }
 
 @media (min-width: 1000px) {
-  .controls {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    align-items: start;
-  }
   .charts {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
@@ -640,10 +630,36 @@ fieldset.chips {
   cursor: not-allowed;
 }
 
-/* Saved views */
-.views {
-  display: grid;
+/* Saved views: a menu next to the page title */
+.views-menu summary {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+}
+
+.views-menu {
+  max-width: 100%;
+}
+
+.views-current {
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.views-menu .menu-body {
+  width: min(340px, 100vw - 32px);
   gap: 10px;
+  padding: 14px 16px;
+}
+
+/* On a phone the button wraps under the title, at the left edge. */
+@media (max-width: 640px) {
+  .views-menu .menu-body {
+    left: 0;
+    right: auto;
+  }
 }
 
 .view-list {
@@ -680,7 +696,7 @@ fieldset.chips {
   text-decoration: underline;
 }
 
-.views > * {
+.views-menu .menu-body > * {
   min-width: 0;
 }
 
@@ -1158,16 +1174,47 @@ th.num .sort {
   cursor: pointer;
 }
 
-/* Drill-down trend: same chart styles, a little shorter on wide screens */
-.detail-chart {
-  max-width: 720px;
-  margin-bottom: 16px;
+.detail-grid,
+.detail-main {
+  display: grid;
+  gap: 16px;
+  align-content: start;
 }
 
-.detail-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 16px;
+.detail-grid > *,
+.detail-main > * {
+  min-width: 0;
+}
+
+@media (min-width: 1000px) {
+  .detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  /* At half width the SVG scales down, so its text is sized up to stay near 12px. */
+  .detail-chart .chart-svg text {
+    font-size: 16px;
+  }
+}
+
+/* A long date range scrolls inside the month table, with its headings in view. */
+@media screen and (min-width: 1000px) {
+  .detail-months {
+    max-height: 580px;
+    overflow-y: auto;
+  }
+  .detail-months thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+    /* A collapsed border would scroll away from a sticky heading; a shadow stays with it. */
+    border-bottom: 0;
+    box-shadow: inset 0 -2px var(--ink);
+  }
+  .detail-months thead th:first-child {
+    z-index: 3;
+  }
 }
 
 /* These headings have no sort button to pad them, so they take the cells' padding. */
@@ -1356,6 +1403,7 @@ input[aria-invalid='true'] {
   .data-note a,
   .controls,
   .controls-toggle,
+  .menu,
   .segmented,
   .toolbar,
   .highlight-form,

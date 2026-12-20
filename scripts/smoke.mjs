@@ -61,12 +61,31 @@ for (const size of SIZES) {
     await pickRole(page, role)
     await page.waitForTimeout(200)
     await scan(page, size, `${size.name} / ${role}`, errors)
-    // The Columns menu opens leftwards from its button; it must stay on the screen.
-    await page.locator('.menu summary').click()
-    const menu = await page.locator('.menu-body').boundingBox()
-    if (menu === null || menu.x < 0 || menu.x + menu.width > size.width) {
-      failures.push(`${size.name} / ${role}: Columns menu runs off the screen`)
+    // Open menus must stay on the screen.
+    for (const [name, menu] of [
+      ['Columns', page.locator('.toolbar .menu')],
+      ['Saved views', page.locator('.views-menu')],
+    ]) {
+      await menu.locator('summary').click()
+      const box = await menu.locator('.menu-body').boundingBox()
+      if (box === null || box.x < 0 || box.x + box.width > size.width) {
+        failures.push(`${size.name} / ${role}: ${name} menu runs off the screen`)
+      }
     }
+    await scan(page, size, `${size.name} / ${role} / saved views open`, errors)
+    await page.keyboard.press('Escape')
+    // The drill-down opens in view, with focus on its heading.
+    await page.locator('.table-panel .link-button').first().click()
+    const heading = page.locator('#detail-heading')
+    await heading.waitFor()
+    const top = (await heading.boundingBox()).y
+    if (top < 0 || top > size.height) {
+      failures.push(`${size.name} / ${role}: drill-down opens off the screen`)
+    }
+    if (!(await heading.evaluate((el) => el === document.activeElement))) {
+      failures.push(`${size.name} / ${role}: drill-down did not take focus`)
+    }
+    await scan(page, size, `${size.name} / ${role} / drill-down`, errors)
     await page.close()
   }
 

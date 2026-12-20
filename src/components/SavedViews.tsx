@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { nameTaken, type SavedView } from '../lib/views.ts'
+import { Menu } from './Menu.tsx'
 
 interface Props {
   views: readonly SavedView[]
@@ -18,6 +19,7 @@ interface Props {
   onDelete(view: SavedView): void
 }
 
+/** Saved views in a menu; its button names the applied view and says when it has changed. */
 export function SavedViews({
   views,
   defaultId,
@@ -50,9 +52,20 @@ export function SavedViews({
   }
 
   return (
-    <section className="panel views" aria-labelledby={`${id}-heading`}>
-      <h2 id={`${id}-heading`}>Saved views</h2>
-
+    <Menu
+      className="views-menu"
+      label="Saved views"
+      summary={
+        active === null ? (
+          'Saved views'
+        ) : (
+          <>
+            <span className="views-current">Saved views: {active.name}</span>
+            {changed && <span className="tag tag-changed">Changed</span>}
+          </>
+        )
+      }
+    >
       {views.length === 0 ? (
         <p className="muted">
           {canSave
@@ -178,7 +191,11 @@ export function SavedViews({
             setMessage(`Renamed to ${trimmed}.`)
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') setRenaming(null)
+            if (e.key !== 'Escape') return
+            // Cancel the rename only; a second Escape closes the menu.
+            e.stopPropagation()
+            setRenaming(null)
+            e.currentTarget.closest('details')?.querySelector('summary')?.focus()
           }}
         >
           <label htmlFor={renameId}>New name for {active.name}</label>
@@ -240,6 +257,6 @@ export function SavedViews({
       <p className="muted" role="status">
         {message}
       </p>
-    </section>
+    </Menu>
   )
 }
