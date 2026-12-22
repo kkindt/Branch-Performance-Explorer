@@ -11,6 +11,25 @@ import {
 
 const MONTHS = ['2024-01', '2024-02', '2024-03', '2024-04']
 
+describe('defaultReportState', () => {
+  const twoYears = ['2024', '2025'].flatMap((y) =>
+    Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`),
+  )
+
+  it('opens on the last 12 months, or on everything when there are fewer', () => {
+    const { from, to } = defaultReportState(twoYears).filters
+    expect([from, to]).toEqual(['2025-01', '2025-12'])
+    expect(defaultReportState(MONTHS).filters.from).toBe('2024-01')
+  })
+
+  it('writes the full range to the URL and reads it back', () => {
+    const d = defaultReportState(twoYears)
+    const all = { ...d, filters: { ...d.filters, from: '2024-01' } }
+    expect(serializeReportState(all, twoYears)).toBe('?from=2024-01')
+    expect(parseReportState('?from=2024-01', twoYears).filters.from).toBe('2024-01')
+  })
+})
+
 describe('serializeReportState', () => {
   it('writes nothing for the default report', () => {
     expect(serializeReportState(defaultReportState(MONTHS), MONTHS)).toBe('')

@@ -88,6 +88,16 @@ function Shell() {
         )}
       </main>
 
+      {!isLive && (
+        <footer className="site-footer source-link">
+          <p>
+            <a href="https://github.com/kkindt/Branch-Performance-Explorer">
+              Source code and design notes on GitHub
+            </a>
+          </p>
+        </footer>
+      )}
+
       {/* Live pages drop the demo note but never pass invented figures off as real. */}
       {dataSource.isSynthetic && isLive && (
         <footer className="site-footer">
