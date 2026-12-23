@@ -28,13 +28,16 @@ export interface ReportState extends ViewState {
   branch: string | null
 }
 
+/** The report opens on the last 12 months, so the KPIs have a full earlier period to compare with. */
+const DEFAULT_MONTHS = 12
+
 export function defaultReportState(months: readonly string[]): ReportState {
   return {
     filters: {
       search: '',
       regions: [...REGIONS],
       categories: [...CATEGORIES],
-      from: months[0],
+      from: months[Math.max(0, months.length - DEFAULT_MONTHS)],
       to: months[months.length - 1],
     },
     sortKey: 'revenue',
